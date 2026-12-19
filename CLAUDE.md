@@ -45,7 +45,7 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
 
 ## Build order
 1. ✅ Core theory + scheduler (18 tests).
-2. ✅ App shell (4 Robolectric tests, debug APK ~8 MB): theme, bottom navigation (4 tabs), VI/EN strings, state on disk (JSON like Miso).
+2. ✅ App shell (4 Robolectric tests, debug APK ~8 MB): theme, bottom navigation (4 tabs), VI/EN strings. Still to do: state on disk (JSON like Miso: language, session length, scheduler cards).
 3. Staff renderer (Compose Canvas): clefs, notes, ledger lines, key signature, accidentals, rests,
    dots, ties, beams, triplets, chord symbols, highlight states. Biggest new piece; unit-test the
    layout maths in core (positions, spacing), draw in app.
