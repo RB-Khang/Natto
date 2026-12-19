@@ -37,6 +37,12 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - Fonts in `res/font` (OFL; licences in `assets/licenses/`). Tests: Robolectric `AppTest`
     (`./gradlew :app:testDebugUnitTest`).
 
+## Delivery
+APKs go to **GitHub Releases** on the private repo RB-Khang/Natto (owner's choice, 2026-12-19: no
+Google Drive, no Obtainium; tell the owner the link when a build is up). `scripts/release-apk.sh`
+(clean tree only: pushes, runs the tests, builds the debug APK, creates a pre-release
+`build-<date>-<commit>` with `Natto-<version>-<date>-<commit>.apk`). `--no-build` reuses the last APK.
+
 ## Look (from the final design)
 Manuscript paper: ground #fbfaf7 / #f3f0ea, ink #1d1f24, secondary text #545862, hairlines
 #e3dfd6 / #d9d4c9, one persimmon accent #a8401a (dark #7a2e10, tint #fbe6dc) for "what you are
