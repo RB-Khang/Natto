@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onFirst
 import dev.natto.app.audio.SilentSound
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -71,9 +72,35 @@ class AppTest {
         rule.onNodeWithText("Nốt màu: B (6)  ·  thứ (Aeolian): B♭").performScrollTo().assertIsDisplayed()
         rule.onAllNodesWithContentDescription("IV7 G7").onFirst().performScrollTo().performClick()
         assertEquals("room-chord-D Dorian-4", sound.played.last())
-        rule.onNodeWithContentDescription("iv7 Gm7 · thứ (Aeolian)").performScrollTo().assertIsDisplayed()   // the twin
+        rule.onNodeWithContentDescription("iv7 Gm7 · Aeolian").performScrollTo().assertIsDisplayed()   // the twin
         rule.onNodeWithText("i7 – IV7   (Dm7 – G7)").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Quay lại").performClick()
         rule.onNodeWithText("C Lydian").assertIsDisplayed()
+    }
+
+    @Test fun readingDrillAnswersPlaysTheNoteAndMovesOn() {
+        val sound = SilentSound()
+        rule.setContent { NattoApp(sound) }
+        rule.onNodeWithText("Luyện đọc note").performScrollTo().performClick()
+        rule.onNodeWithText("0/0 đúng").assertIsDisplayed()
+        rule.onNodeWithText("Nốt này là nốt gì?").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("C").performScrollTo().performClick()                  // whatever the note: an answer is graded
+        assertEquals(listOf("read"), sound.played)               // the note is heard after answering
+        rule.onNodeWithText("/1 đúng", substring = true).assertIsDisplayed()   // one answer counted
+        rule.onNodeWithText("Nốt tiếp").performScrollTo().performClick()
+        rule.onNodeWithText("Khoá Fa").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Khuông nhạc, Khoá Fa", substring = true).assertExists()
+        rule.onNodeWithContentDescription("Quay lại").performClick()
+        rule.onNodeWithText("Hôm nay học bao lâu?").assertIsDisplayed()
+    }
+
+    @Test fun modeRoomDrawsTheScaleOnAStaff() {
+        rule.setContent { NattoApp() }
+        rule.onNodeWithText("Bảng màu").performClick()
+        rule.onNodeWithContentDescription("Mở Phòng mode: C Dorian").performScrollTo().performClick()
+        // Nested in a horizontal scroller inside the vertical one: the small test screen can't scroll it
+        // into view, so check it is there and has a real size.
+        val n = rule.onNodeWithContentDescription("Khuông nhạc: D Dorian, D E F G A B C").fetchSemanticsNode()
+        assertTrue(n.size.width > 100 && n.size.height > 50)
     }
 }

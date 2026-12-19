@@ -3,6 +3,7 @@ package dev.natto.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,7 +49,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.natto.app.audio.SilentSound
 import dev.natto.app.audio.Sound
+import dev.natto.core.Clef
+import dev.natto.core.Duration
+import dev.natto.core.KeySignature
 import dev.natto.core.Mode
+import dev.natto.core.Score
+import dev.natto.core.StaffNote
 import dev.natto.core.ModeChord
 import dev.natto.core.ModeUses
 import dev.natto.core.Phrase
@@ -148,7 +155,10 @@ fun ModeRoom(mode: Mode, onBack: () -> Unit) {
     val sc = scale(root, mode)
     val colour = mode.colourDegree?.let { sc[it - 1] }
     val chords = modeChords(root, mode)
-    val pairs = characteristicPairs(root, mode)
+    // The signature chord(s): those in the mode's main vamp (Dorian i7 – IV7 → IV7 vs iv7), not every
+    // chord that happens to hold the colour note.
+    val mainVamp = use.vamps.first().toSet()
+    val pairs = characteristicPairs(root, mode).let { all -> all.filter { it.first.degree in mainVamp }.ifEmpty { all } }
     val title = "${root.pitchClassName} ${mode.label(lang)}"
 
     Column(Modifier.fillMaxWidth()) {
@@ -191,6 +201,21 @@ fun ModeRoom(mode: Mode, onBack: () -> Unit) {
                 }
             }
 
+            // On the staff: the scale with its key signature, the colour note in persimmon, degrees under it.
+            Panel {
+                Text(t(S.ON_STAFF), style = MaterialTheme.typography.titleMedium)
+                val staffScore = Score(Clef.TREBLE, KeySignature.of(root, mode) ?: KeySignature(0), null,
+                    (sc + Pitch(sc[0].letter, sc[0].alter, sc[0].octave + 1)).mapIndexed { i, p ->
+                        val deg = i % 7
+                        StaffNote.note(p, Duration.QUARTER,
+                            if (mode.colourDegree == deg + 1) StaffNote.Mark.COLOUR else StaffNote.Mark.NONE,
+                            if (i < 7) mode.degreeLabels[deg] else "8")
+                    })
+                Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                    StaffView(staffScore, description = "${t(S.STAFF_NOTE)}: $title, " + sc.joinToString(" ") { it.pitchClassName })
+                }
+            }
+
             // The 7 chords
             Panel {
                 Text(t(S.CHORDS_TITLE), style = MaterialTheme.typography.titleMedium)
@@ -209,7 +234,7 @@ fun ModeRoom(mode: Mode, onBack: () -> Unit) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             ChordTile(mine, colourLetter = true, id = "room-sig-$title-${mine.degree}")
                             Text("↔", style = MaterialTheme.typography.titleMedium, color = Ink.muted)
-                            ChordTile(twin, colourLetter = false, id = "room-twin-$title-${twin.degree}", caption = mode.referenceMode!!.label(lang))
+                            ChordTile(twin, colourLetter = false, id = "room-twin-$title-${twin.degree}", caption = mode.referenceMode!!.name.lowercase().replaceFirstChar { it.uppercase() })
                         }
                     }
                 }
@@ -244,18 +269,18 @@ private fun ChordTile(c: ModeChord, colourLetter: Boolean, id: String, caption: 
     val tileShape = RoundedCornerShape(10.dp)
     val desc = c.roman + " " + c.name + (caption?.let { " · $it" } ?: "")
     Box(
-        Modifier.width(78.dp).heightIn(min = 56.dp)
+        Modifier.width(88.dp).heightIn(min = 56.dp)
             .background(if (on) Ink.persimmonTint else Ink.paperDeep, tileShape)
             .border(1.dp, if (on) Ink.persimmon else Ink.hairline, tileShape)
             .clickable(role = Role.Button) { sound.toggle(id, Sounds.chord(c)) }
             .semantics { contentDescription = desc }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
     ) {
         Column {
             Text(c.roman, style = MaterialTheme.typography.labelLarge, color = Ink.ink)
             Text(c.name, style = MaterialTheme.typography.labelMedium, color = Ink.muted)
             if (caption != null) Text(caption, style = MaterialTheme.typography.labelMedium, color = Ink.muted)
         }
-        if (colourLetter) Box(Modifier.align(Alignment.TopEnd).size(8.dp).background(Ink.persimmon, CircleShape))
+        if (colourLetter) Box(Modifier.align(Alignment.TopEnd).offset(x = 8.dp).size(8.dp).background(Ink.persimmon, CircleShape))
     }
 }

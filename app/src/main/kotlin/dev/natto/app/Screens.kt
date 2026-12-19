@@ -19,10 +19,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +59,8 @@ private fun Caption(text: String) = Text(text, style = MaterialTheme.typography.
 
 @Composable
 fun TodayScreen() {
+    var reading by rememberSaveable { mutableStateOf(false) }
+    if (reading) { ReadingScreen(onBack = { reading = false }); return }
     var minutes by rememberSaveable { mutableIntStateOf(8) }
     val lang = LocalLang.current
     val piece = Pieces.ALL.first()
@@ -85,6 +89,13 @@ fun TodayScreen() {
                         modifier = Modifier.background(if (on) Ink.persimmonTint else Ink.paperDeep, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
+            }
+        }
+        Card {
+            Text(t(S.READ_TITLE), style = MaterialTheme.typography.titleMedium)
+            Text(t(S.READ_LEAD), style = MaterialTheme.typography.bodyMedium, color = Ink.muted)
+            OutlinedButton(onClick = { reading = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(t(S.READ_OPEN), color = Ink.persimmonDeep)
             }
         }
         Card {

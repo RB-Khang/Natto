@@ -30,6 +30,13 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Sounds.kt` - `ModeUses` (per mode: vamps as degrees, where it's used, how to play; Locrian =
     later in v1; styles only, never song titles) and `Sounds` builders: `voicing` (root C2–B2, the rest
     above G3), `chord`, `scaleOverDrone`, `colourCompare` (reference figure, then the mode's), `vamp`.
+  - `StaffLayout.kt` - `StaffNote`/`Score` (clef, key, optional time sig, notes/rests/chords, marks,
+    labels, chord symbols) and `Engraver.layout` → `LaidOut` in staff spaces: stems (down from the
+    middle line; chord/beam group by average; 7 positions long), accidentals vs key signature and
+    earlier ones in the bar (barline resets), beams for 8ths/16ths within one beat, flags otherwise,
+    ledger lines, spacing by note value (+ room for an accidental), barlines.
+  - `Reading.kt` - the note-reading drill: ranges (treble C4–A5, bass E2–E4 naturals), `next` (never
+    the same note twice), landmark hint (`Clef.nearestLandmark`), `score` (ghost landmark + the note).
   - `Pieces.kt` - the six v1 pieces' catalogue (title, style, tonic + mode, meter, what each unlocks).
 - `:app` (`dev.natto.app`) - portrait, light only.
   - `NattoApp.kt` - top bar (title + VI/EN switch, content description "Đổi ngôn ngữ") and the bottom
@@ -41,8 +48,17 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     `Pieces.ALL`), Ear (placeholder).
   - `ModesUi.kt` - Bảng màu: the ladder (colour degree underlined, Listen = scale over a drone) and
     Phòng mode per mode (root chips; hear it; colour note vs its reference; the 7 chords with an
-    orange dot on those holding the colour note, tap to hear; signature chord vs its twin; where
+    orange dot on those holding the colour note, tap to hear; the scale on a staff with its key
+    signature, colour note in persimmon, degrees under it; signature chord vs its twin (only the
+    chords of the main vamp); where
     it's used, how to play, looping vamps). `PlayButton` toggles play/stop; `LocalSound`.
+  - `StaffView.kt` - draws a `LaidOut` on a Canvas with **Bravura** (SMuFL music font, OFL,
+    `res/font/bravura.otf`): clefs, key/time signatures, noteheads, accidentals, rests, dots, stems,
+    flags, beams, ties, ledger lines, chord symbols, labels; marks coloured (CURRENT/COLOUR
+    persimmon, RIGHT green, GHOST faint). Glyphs placed by their baseline (`firstBaseline`).
+    `contentDescription` describes the staff for TalkBack.
+  - `ReadingUi.kt` - Đọc note (opened from Hôm nay): clef chips, landmark-hint switch, the staff,
+    seven answers (letters + Đô–Rê–Mi), the note played after answering, score, next.
   - `audio/Audio.kt` - `Tsf` (JNI to `cpp/natto_synth.c`: load, noteOn/Off, allOff, render),
     `NativeSynth` (core `Synth`), `Sound` (`nowPlaying`, play/stop/toggle), `SilentSound` (tests),
     `PianoEngine` (copies `assets/sf2/piano.sf2` to filesDir, one render thread + AudioTrack,
@@ -69,9 +85,10 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
 ## Build order
 1. ✅ Core theory + scheduler (18 tests).
 2. ✅ App shell (4 Robolectric tests, debug APK ~8 MB): theme, bottom navigation (4 tabs), VI/EN strings. Still to do: state on disk (JSON like Miso: language, session length, scheduler cards).
-3. Staff renderer (Compose Canvas): clefs, notes, ledger lines, key signature, accidentals, rests,
-   dots, ties, beams, triplets, chord symbols, highlight states. Biggest new piece; unit-test the
-   layout maths in core (positions, spacing), draw in app.
+3. ✅ Staff renderer (layout in core, 7 tests; Bravura drawing in app) + the note-reading drill and
+   the staff in Phòng mode. Not yet: tuplet brackets (triplets draw as plain notes), grand staff,
+   multi-line wrapping. `StaffSnapshotTest` renders PNGs to `app/build/staff-snapshots/` with
+   Robolectric native graphics (no device here): look at them after changing the engraving.
 4. Sound ✅ (piano, PhrasePlayer, Phòng mode playable). Still to do: the on-screen keyboard
    (one octave + one, keys ≥ 44 dp).
 5. Screens F-1 … F-8 with real drills (note reading, tap rhythm, arpeggio, modes, ear rounds).
