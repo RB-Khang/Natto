@@ -24,7 +24,18 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Rhythm.kt` - PPQ 48, `Duration` (dots, triplets), `TimeSig`, `Event` (rest, tie), `onsets`,
     `Patterns` (3-3-2 written plain and with ties, push, half-time, waltz, triplets), `gradeTaps`.
   - `Scheduler.kt` - cards, the review rule (PRODUCT.md), states Mới/Đang học/Vững/Sắp quên, `pick`.
-- `:app` - not created yet (see build order).
+  - `Pieces.kt` - the six v1 pieces' catalogue (title, style, tonic + mode, meter, what each unlocks).
+- `:app` (`dev.natto.app`) - portrait, light only.
+  - `NattoApp.kt` - top bar (title + VI/EN switch, content description "Đổi ngôn ngữ") and the bottom
+    navigation `Tab` (Hôm nay · Bài nhạc · Bảng màu · Luyện tai, drawn stroke icons in `res/drawable`).
+  - `Strings.kt` - `S` enum with `vi` + `en` side by side (a missing translation is a compile error),
+    `LocalLang`, `t(S)`. Switched in-app, not by the phone locale.
+  - `Theme.kt` - `Ink` palette, Literata (variable, opsz 24) + Be Vietnam Pro, Material 3 light scheme.
+  - `Screens.kt` - Today (5/8/12 picker, current piece + 4 passes, Ôn lại, ear round), Pieces (from
+    `Pieces.ALL`), Modes (the ladder from `Mode`/`scale`: degree labels with the colour degree
+    underlined), Ear (placeholder).
+  - Fonts in `res/font` (OFL; licences in `assets/licenses/`). Tests: Robolectric `AppTest`
+    (`./gradlew :app:testDebugUnitTest`).
 
 ## Look (from the final design)
 Manuscript paper: ground #fbfaf7 / #f3f0ea, ink #1d1f24, secondary text #545862, hairlines
@@ -34,7 +45,7 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
 
 ## Build order
 1. ✅ Core theory + scheduler (18 tests).
-2. App shell: theme, bottom navigation (4 tabs), VI/EN strings, state on disk (JSON like Miso).
+2. ✅ App shell (4 Robolectric tests, debug APK ~8 MB): theme, bottom navigation (4 tabs), VI/EN strings, state on disk (JSON like Miso).
 3. Staff renderer (Compose Canvas): clefs, notes, ledger lines, key signature, accidentals, rests,
    dots, ties, beams, triplets, chord symbols, highlight states. Biggest new piece; unit-test the
    layout maths in core (positions, spacing), draw in app.
