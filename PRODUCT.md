@@ -20,6 +20,8 @@ a common audience.
   Miso (chords, voicings, bass, the SoundFont player) is copied and adapted.
 - **MIDI keyboard input: later** (device hassle). v1 = the on-screen keyboard and the phone's
   speaker/headphones; a real piano is optional and needs no connection.
+- **Small soundfont** (owner, 2026-12-19): a redistributable piano + bass + small drum kit, ~5–10 MB,
+  not Miso's 32 MB GeneralUser GS.
 - **The six v1 pieces are original: Claude drafts them** (notation + MIDI from a short brief), and the
   owner, a working musician, reviews and approves each one.
 
@@ -54,10 +56,8 @@ Lydian and Phrygian open as vamps in Phòng mode once piece 4 starts; Locrian is
 
 ## Still open (ask the owner)
 
-1. Soundfont: GeneralUser GS (~32 MB file, ~64 MB RAM, all instruments) or a small piano + bass +
-   drums set (~5–10 MB)?
-2. Ear rounds: piano only in v1, or also bass/pad?
-3. Vietnamese terms: "nốt đen chấm dôi", "móc nối" (tie), Đô–Rê–Mi beside C–D–E?
+1. Ear rounds: piano only in v1, or also bass/pad?
+2. Vietnamese terms: "nốt đen chấm dôi", "móc nối" (tie), Đô–Rê–Mi beside C–D–E?
 
 ## Later
 
