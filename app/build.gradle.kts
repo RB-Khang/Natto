@@ -13,6 +13,7 @@ val gitCommit: String = runCatching {
 android {
     namespace = "dev.natto.app"
     compileSdk = 35
+    ndkVersion = "27.3.13750724"   // r27d LTS, as Miso; the synth (TinySoundFont) is C, built by CMake
 
     defaultConfig {
         applicationId = "dev.natto.app"
@@ -21,7 +22,17 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }   // the phone + an emulator
     }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
+    // The piano soundfont is copied to filesDir and loaded from there: keep it stored, not deflated.
+    androidResources { noCompress += "sf2" }
 
     buildTypes {
         debug {

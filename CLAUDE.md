@@ -24,6 +24,12 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Rhythm.kt` - PPQ 48, `Duration` (dots, triplets), `TimeSig`, `Event` (rest, tie), `onsets`,
     `Patterns` (3-3-2 written plain and with ties, push, half-time, waltz, triplets), `gradeTaps`.
   - `Scheduler.kt` - cards, the review rule (PRODUCT.md), states Mới/Đang học/Vững/Sắp quên, `pick`.
+  - `Phrase.kt` - `PlayNote`/`Phrase` (beats at a tempo, optional loop), `schedule` (sample-accurate
+    events, offs before ons), `Synth` interface, `PhrasePlayer` (splits blocks at events, loops with an
+    all-off at the loop point, `done` after the release tail). Tested with a fake synth.
+  - `Sounds.kt` - `ModeUses` (per mode: vamps as degrees, where it's used, how to play; Locrian =
+    later in v1; styles only, never song titles) and `Sounds` builders: `voicing` (root C2–B2, the rest
+    above G3), `chord`, `scaleOverDrone`, `colourCompare` (reference figure, then the mode's), `vamp`.
   - `Pieces.kt` - the six v1 pieces' catalogue (title, style, tonic + mode, meter, what each unlocks).
 - `:app` (`dev.natto.app`) - portrait, light only.
   - `NattoApp.kt` - top bar (title + VI/EN switch, content description "Đổi ngôn ngữ") and the bottom
@@ -32,8 +38,19 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     `LocalLang`, `t(S)`. Switched in-app, not by the phone locale.
   - `Theme.kt` - `Ink` palette, Literata (variable, opsz 24) + Be Vietnam Pro, Material 3 light scheme.
   - `Screens.kt` - Today (5/8/12 picker, current piece + 4 passes, Ôn lại, ear round), Pieces (from
-    `Pieces.ALL`), Modes (the ladder from `Mode`/`scale`: degree labels with the colour degree
-    underlined), Ear (placeholder).
+    `Pieces.ALL`), Ear (placeholder).
+  - `ModesUi.kt` - Bảng màu: the ladder (colour degree underlined, Listen = scale over a drone) and
+    Phòng mode per mode (root chips; hear it; colour note vs its reference; the 7 chords with an
+    orange dot on those holding the colour note, tap to hear; signature chord vs its twin; where
+    it's used, how to play, looping vamps). `PlayButton` toggles play/stop; `LocalSound`.
+  - `audio/Audio.kt` - `Tsf` (JNI to `cpp/natto_synth.c`: load, noteOn/Off, allOff, render),
+    `NativeSynth` (core `Synth`), `Sound` (`nowPlaying`, play/stop/toggle), `SilentSound` (tests),
+    `PianoEngine` (copies `assets/sf2/piano.sf2` to filesDir, one render thread + AudioTrack,
+    blocks when quiet; `MainActivity.onStop` stops it). Switching tab stops the sound.
+  - Piano: FreePats "Upright Piano KW (small)" 2019-07-03, **CC0**, 9.0 MB, one preset; licences in
+    `assets/licenses/`. Checked on the laptop with a C harness on the same tsf.h calls: D Dorian
+    over a D2 drone peaks at −6.8 dBFS at −4 dB gain, voices end after release. NDK r27d + CMake
+    3.22.1 as Miso; ABIs arm64-v8a + x86_64.
   - Fonts in `res/font` (OFL; licences in `assets/licenses/`). Tests: Robolectric `AppTest`
     (`./gradlew :app:testDebugUnitTest`).
 
@@ -55,7 +72,7 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
 3. Staff renderer (Compose Canvas): clefs, notes, ledger lines, key signature, accidentals, rests,
    dots, ties, beams, triplets, chord symbols, highlight states. Biggest new piece; unit-test the
    layout maths in core (positions, spacing), draw in app.
-4. On-screen keyboard (one octave + one, keys ≥ 44 dp) + sound: copy Miso's TinySoundFont JNI +
-   AudioTrack engine (soundfont choice is an open question).
+4. Sound ✅ (piano, PhrasePlayer, Phòng mode playable). Still to do: the on-screen keyboard
+   (one octave + one, keys ≥ 44 dp).
 5. Screens F-1 … F-8 with real drills (note reading, tap rhythm, arpeggio, modes, ear rounds).
 6. Piece 1 drafted by Claude → owner review; then pieces 2–6.

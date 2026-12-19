@@ -34,11 +34,11 @@ enum class Tab(val label: S, val icon: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NattoApp() {
+fun NattoApp(sound: dev.natto.app.audio.Sound = dev.natto.app.audio.SilentSound()) {
     var lang by rememberSaveable { mutableStateOf(Lang.VI) }
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     NattoTheme {
-        CompositionLocalProvider(LocalLang provides lang) {
+        CompositionLocalProvider(LocalLang provides lang, LocalSound provides sound) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Ink.paper,
@@ -61,7 +61,7 @@ fun NattoApp() {
                         Tab.entries.forEach { tb ->
                             NavigationBarItem(
                                 selected = tab == tb,
-                                onClick = { tab = tb },
+                                onClick = { if (tab != tb) sound.stop(); tab = tb },
                                 icon = { Icon(painterResource(tb.icon), contentDescription = null) },
                                 label = { Text(t(tb.label)) },
                                 colors = NavigationBarItemDefaults.colors(

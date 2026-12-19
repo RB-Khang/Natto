@@ -6,6 +6,11 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onFirst
+import dev.natto.app.audio.SilentSound
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,5 +49,31 @@ class AppTest {
         rule.onNodeWithText("Bài nhạc").performClick()
         rule.onNodeWithText("Chiều thứ bảy").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Đường về").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun listenPlaysTheScaleOverADrone() {
+        val sound = SilentSound()
+        rule.setContent { NattoApp(sound) }
+        rule.onNodeWithText("Bảng màu").performClick()
+        rule.onAllNodesWithText("Nghe").onFirst().performClick()
+        assertEquals(listOf("ladder-LYDIAN"), sound.played)
+        rule.onNodeWithText("Dừng").assertIsDisplayed()          // the same button now stops it
+        rule.onNodeWithText("Dừng").performClick()
+        assertEquals(null, sound.nowPlaying.value)
+    }
+
+    @Test fun modeRoomShowsChordsSignatureAndVamps() {
+        val sound = SilentSound()
+        rule.setContent { NattoApp(sound) }
+        rule.onNodeWithText("Bảng màu").performClick()
+        rule.onNodeWithContentDescription("Mở Phòng mode: C Dorian").performScrollTo().performClick()
+        rule.onNodeWithText("D Dorian").assertIsDisplayed()                       // Dorian opens on D
+        rule.onNodeWithText("Nốt màu: B (6)  ·  thứ (Aeolian): B♭").performScrollTo().assertIsDisplayed()
+        rule.onAllNodesWithContentDescription("IV7 G7").onFirst().performScrollTo().performClick()
+        assertEquals("room-chord-D Dorian-4", sound.played.last())
+        rule.onNodeWithContentDescription("iv7 Gm7 · thứ (Aeolian)").performScrollTo().assertIsDisplayed()   // the twin
+        rule.onNodeWithText("i7 – IV7   (Dm7 – G7)").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Quay lại").performClick()
+        rule.onNodeWithText("C Lydian").assertIsDisplayed()
     }
 }

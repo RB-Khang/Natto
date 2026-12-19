@@ -27,17 +27,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.natto.core.Mode
 import dev.natto.core.Pieces
-import dev.natto.core.Pitch
 import dev.natto.core.Scheduler
-import dev.natto.core.scale
 
 private val cardShape = RoundedCornerShape(16.dp)
 
@@ -141,38 +134,6 @@ fun Mode.label(lang: Lang): String = when (this) {
     Mode.IONIAN -> if (lang == Lang.VI) "trưởng (Ionian)" else "major (Ionian)"
     Mode.AEOLIAN -> if (lang == Lang.VI) "thứ (Aeolian)" else "minor (Aeolian)"
     else -> name.lowercase().replaceFirstChar { it.uppercase() }
-}
-
-@Composable
-fun ModesScreen() {
-    val lang = LocalLang.current
-    val root = Pitch.parse("C4")
-    Page {
-        Text(t(S.MODES_LEAD), style = MaterialTheme.typography.bodyLarge, color = Ink.inkSoft)
-        Mode.entries.forEach { m ->
-            val later = m == Mode.LOCRIAN
-            Card {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("C ${m.label(lang)}", style = MaterialTheme.typography.titleMedium, color = if (later) Ink.muted else Ink.ink)
-                        Caption(if (m.isMajor) t(S.PARENT_MAJOR) else t(S.PARENT_MINOR))
-                    }
-                    if (later) Caption(t(S.LATER))
-                }
-                // Degrees, the colour degree underlined in persimmon (the one note that makes the mode).
-                Text(buildAnnotatedString {
-                    m.degreeLabels.forEachIndexed { i, d ->
-                        if (i > 0) append("  ")
-                        if (m.colourDegree == i + 1) withStyle(SpanStyle(color = Ink.persimmon, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline)) { append(d) }
-                        else append(d)
-                    }
-                }, style = MaterialTheme.typography.bodyLarge)
-                Caption(scale(root, m).joinToString(" ") { it.pitchClassName } +
-                    (m.colourDegree?.let { "   · ${t(S.COLOUR_NOTE)}: ${scale(root, m)[it - 1].pitchClassName}" } ?: ""))
-            }
-        }
-        Spacer(Modifier.size(8.dp))
-    }
 }
 
 // ─── Luyện tai ──────────────────────────────────────────────────────────────────

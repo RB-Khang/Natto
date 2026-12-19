@@ -1,0 +1,137 @@
+package dev.natto.app.audio
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioTrack
+import android.os.Process
+import android.util.Log
+import dev.natto.core.Phrase
+import dev.natto.core.PhrasePlayer
+import dev.natto.core.Synth
+import java.io.File
+import java.util.concurrent.LinkedBlockingQueue
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+private const val TAG = "NattoAudio"
+
+/**
+ * TinySoundFont through JNI (`src/main/cpp/natto_synth.c`). Compile-checked only: JVM tests never
+ * load the library. Check [available] before the first call.
+ */
+object Tsf {
+    val available: Boolean by lazy {
+        runCatching { System.loadLibrary("natto_synth") }.onFailure { Log.e(TAG, "no native synth", it) }.isSuccess
+    }
+    const val GAIN_DB = -4f
+
+    external fun load(path: String, sampleRate: Int, gainDb: Float): Long
+    external fun close(handle: Long)
+    external fun noteOn(handle: Long, key: Int, velocity: Int)
+    external fun noteOff(handle: Long, key: Int)
+    external fun allOff(handle: Long)
+    external fun render(handle: Long, out: FloatArray, frames: Int)
+    external fun activeVoices(handle: Long): Int
+}
+
+/** Core's [Synth] on the native piano. */
+class NativeSynth(private val h: Long) : Synth {
+    override fun noteOn(midi: Int, velocity: Int) = Tsf.noteOn(h, midi, velocity)
+    override fun noteOff(midi: Int) = Tsf.noteOff(h, midi)
+    override fun allOff() = Tsf.allOff(h)
+    override fun render(out: FloatArray, frames: Int) = Tsf.render(h, out, frames)
+    fun voices(): Int = Tsf.activeVoices(h)
+}
+
+/**
+ * What the screens call to make sound. [nowPlaying] is the id of the phrase playing (a button
+ * shows it as "stop"), null when quiet. A fake in tests (no native library under Robolectric).
+ */
+interface Sound {
+    val nowPlaying: StateFlow<String?>
+    fun play(id: String, phrase: Phrase)
+    fun stop()
+    /** Play, or stop if this id is already playing (one button toggles). */
+    fun toggle(id: String, phrase: Phrase) { if (nowPlaying.value == id) stop() else play(id, phrase) }
+}
+
+/** Silent stand-in: records what was asked (tests, or a phone where the synth can't load). */
+class SilentSound : Sound {
+    override val nowPlaying = MutableStateFlow<String?>(null)
+    val played = mutableListOf<String>()
+    override fun play(id: String, phrase: Phrase) { played += id; nowPlaying.value = id }
+    override fun stop() { nowPlaying.value = null }
+}
+
+/**
+ * The piano: the CC0 FreePats "Upright Piano KW (small)" soundfont (assets/sf2/piano.sf2, 9 MB,
+ * stored uncompressed), copied to filesDir once and loaded by TSF from there; one render thread
+ * feeding an AudioTrack (float, stereo, the device's native rate). The UI only posts commands;
+ * synth and AudioTrack calls happen on the render thread, which blocks when nothing plays.
+ */
+class PianoEngine(private val ctx: Context) : Sound {
+    private val rate: Int = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC).takeIf { it in 8_000..192_000 } ?: 48_000
+    private sealed interface Cmd
+    private class Play(val id: String, val phrase: Phrase) : Cmd
+    private object Stop : Cmd
+    private val queue = LinkedBlockingQueue<Cmd>()
+    override val nowPlaying = MutableStateFlow<String?>(null)
+
+    override fun play(id: String, phrase: Phrase) { nowPlaying.value = id; queue.put(Play(id, phrase)) }
+    override fun stop() { nowPlaying.value = null; queue.put(Stop) }
+
+    private val thread = Thread({ runCatching { loop() }.onFailure { Log.e(TAG, "audio thread stopped", it); nowPlaying.value = null } }, "natto-audio")
+        .apply { isDaemon = true; start() }
+
+    private fun fontFile(): File {
+        val f = File(ctx.filesDir, "sf2/piano.sf2")
+        val size = ctx.assets.openFd("sf2/piano.sf2").use { it.length }
+        if (!f.isFile || f.length() != size) {
+            f.parentFile!!.mkdirs()
+            val tmp = File(f.path + ".tmp")
+            ctx.assets.open("sf2/piano.sf2").use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+            tmp.renameTo(f)
+        }
+        return f
+    }
+
+    private fun loop() {
+        Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
+        if (!Tsf.available) { while (true) { queue.take(); nowPlaying.value = null } }
+        val h = Tsf.load(fontFile().path, rate, Tsf.GAIN_DB)
+        if (h == 0L) { Log.e(TAG, "piano font did not load"); while (true) { queue.take(); nowPlaying.value = null } }
+        val synth = NativeSynth(h)
+        val minBuf = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).setEncoding(AudioFormat.ENCODING_PCM_FLOAT).build())
+            .setBufferSizeInBytes(maxOf(minBuf, BLOCK * 8 * 4))
+            .setTransferMode(AudioTrack.MODE_STREAM).build()
+        val buf = FloatArray(BLOCK * 2)
+        var player: PhrasePlayer? = null
+        var playingId: String? = null
+        while (true) {
+            val cmd = if (player == null) queue.take() else queue.poll()
+            when (cmd) {
+                is Play -> { synth.allOff(); player = PhrasePlayer(cmd.phrase, synth, rate); playingId = cmd.id; track.play() }
+                Stop -> player?.stop()
+                null -> {}
+            }
+            val p = player ?: continue
+            p.render(buf, BLOCK)
+            track.write(buf, 0, BLOCK * 2, AudioTrack.WRITE_BLOCKING)
+            if (p.done && synth.voices() == 0 || p.done && cmd == Stop) {
+                // Let a stop ring out briefly through the release, then go quiet.
+                repeat(8) { synth.render(buf, BLOCK); track.write(buf, 0, BLOCK * 2, AudioTrack.WRITE_BLOCKING) }
+                track.pause(); track.flush()
+                player = null
+                if (nowPlaying.value == playingId) nowPlaying.value = null
+                playingId = null
+            }
+        }
+    }
+
+    private companion object { const val BLOCK = 256 }
+}
