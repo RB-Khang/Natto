@@ -87,14 +87,35 @@ object Sounds {
     }
 
     /** A vamp, one bar per chord, looping: left hand root on 1, right hand comping on 1 and the "and" of 2. */
-    fun vamp(root: Pitch, mode: Mode, degrees: List<Int>, bpm: Double = 88.0): Phrase {
+    fun vamp(root: Pitch, mode: Mode, degrees: List<Int>, bpm: Double = 88.0, drone: Boolean = false): Phrase {
         val chords = modeChords(root, mode)
-        val notes = degrees.flatMapIndexed { bar, deg ->
+        val beats = degrees.size * 4.0
+        // F-5's "Nền": the root held low under the whole loop, so the colour is heard against home.
+        val droneNotes = if (drone) listOf(PlayNote(36 + Math.floorMod(root.midi, 12), 0.0, beats, DRONE_VEL)) else emptyList()
+        val notes = droneNotes + degrees.flatMapIndexed { bar, deg ->
             val v = voicing(chords[deg - 1]); val t = bar * 4.0
             listOf(PlayNote(v[0], t, 3.5, 82)) +
                 v.drop(1).map { PlayNote(it, t, 1.4, 78) } +
                 v.drop(1).map { PlayNote(it, t + 1.5, 2.3, 70) }
         }
-        return Phrase(notes, bpm, loopBeats = degrees.size * 4.0)
+        return Phrase(notes, bpm, loopBeats = beats)
     }
+
+    /** Notes one after another, [beats] each, the last one held: an arpeggio or a scale as written. */
+    fun line(pitches: List<Pitch>, beats: Double = 0.5, bpm: Double = 92.0): Phrase =
+        Phrase(pitches.mapIndexed { i, p -> PlayNote(p.midi, i * beats, if (i == pitches.lastIndex) 1.5 else beats, 88) }, bpm)
+
+    /** F-4's "Bấm cả khối thành chơi từng nốt": the chord struck as a block, then broken up and down. */
+    fun blockThenBroken(c: TheoryChord, bpm: Double = 84.0): Phrase {
+        val block = c.arpeggio.dropLast(1).map { PlayNote(it.midi, 0.0, 1.8, 84) }
+        val broken = c.upDown.mapIndexed { i, p -> PlayNote(p.midi, 2.0 + i, if (i == 7) 2.0 else 1.0, 86) }
+        return Phrase(block + broken, bpm)
+    }
+
+    /** F-4's "Nghe cả vòng": each chord of the loop as a bass note plus its arpeggio, one bar each. */
+    fun arpeggioLoop(chords: List<TheoryChord>, bpm: Double = 76.0): Phrase = Phrase(chords.flatMapIndexed { bar, c ->
+        val t = bar * 4.0
+        listOf(PlayNote(36 + Math.floorMod(c.root.midi, 12), t, 3.8, 76)) +
+            c.upDown.take(4).mapIndexed { i, p -> PlayNote(p.midi, t + i, 1.0, 84) }
+    }, bpm)
 }

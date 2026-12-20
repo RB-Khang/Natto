@@ -63,7 +63,9 @@ private fun Caption(text: String) = Text(text, style = MaterialTheme.typography.
 @Composable
 fun TodayScreen() {
     var reading by rememberSaveable { mutableStateOf(false) }
+    var theory by rememberSaveable { mutableStateOf(false) }
     if (reading) { ReadingScreen(onBack = { reading = false }); return }
+    if (theory) { TheoryScreen(Pieces.ALL.first().title, onBack = { theory = false }); return }
     val store = LocalStore.current
     val saved by store.state
     val minutes = saved.minutes
@@ -94,6 +96,9 @@ fun TodayScreen() {
                         modifier = Modifier.background(if (on) Ink.persimmonTint else Ink.paperDeep, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 6.dp),
                     )
                 }
+            }
+            OutlinedButton(onClick = { theory = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                Text(t(S.THEORY_OPEN), color = Ink.persimmonDeep)
             }
         }
         Card {
@@ -140,6 +145,8 @@ private fun ReviewSummary(cards: List<Card>) {
 @Composable
 fun PiecesScreen() {
     val lang = LocalLang.current
+    var theory by rememberSaveable { mutableStateOf(false) }
+    if (theory) { TheoryScreen(Pieces.ALL.first().title, onBack = { theory = false }); return }
     Page {
         Text(t(S.PIECES_LEAD), style = MaterialTheme.typography.bodyLarge, color = Ink.inkSoft)
         Pieces.ALL.forEach { p ->
@@ -152,6 +159,9 @@ fun PiecesScreen() {
                     }
                 }
                 Text(if (lang == Lang.VI) p.unlocksVi else p.unlocksEn, style = MaterialTheme.typography.bodyMedium, color = Ink.muted)
+                if (p.number == 1) OutlinedButton(onClick = { theory = true }, modifier = Modifier.heightIn(min = 44.dp)) {
+                    Text(t(S.THEORY_OPEN), color = Ink.persimmonDeep)
+                }
             }
         }
     }

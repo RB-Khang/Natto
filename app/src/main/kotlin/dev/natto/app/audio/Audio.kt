@@ -8,6 +8,7 @@ import android.media.AudioTrack
 import android.os.Process
 import android.util.Log
 import dev.natto.core.Phrase
+import dev.natto.core.PlayNote
 import dev.natto.core.PhrasePlayer
 import dev.natto.core.Synth
 import java.io.File
@@ -55,6 +56,8 @@ interface Sound {
     fun stop()
     /** Play, or stop if this id is already playing (one button toggles). */
     fun toggle(id: String, phrase: Phrase) { if (nowPlaying.value == id) stop() else play(id, phrase) }
+    /** One key pressed on the on-screen keyboard, on top of whatever plays (a vamp keeps looping). */
+    fun tap(midi: Int)
 }
 
 /** Silent stand-in: records what was asked (tests, or a phone where the synth can't load). */
@@ -63,6 +66,8 @@ class SilentSound : Sound {
     val played = mutableListOf<String>()
     override fun play(id: String, phrase: Phrase) { played += id; nowPlaying.value = id }
     override fun stop() { nowPlaying.value = null }
+    val taps = mutableListOf<Int>()
+    override fun tap(midi: Int) { taps += midi }
 }
 
 /**
@@ -76,11 +81,13 @@ class PianoEngine(private val ctx: Context) : Sound {
     private sealed interface Cmd
     private class Play(val id: String, val phrase: Phrase) : Cmd
     private object Stop : Cmd
+    private class Tap(val midi: Int) : Cmd
     private val queue = LinkedBlockingQueue<Cmd>()
     override val nowPlaying = MutableStateFlow<String?>(null)
 
     override fun play(id: String, phrase: Phrase) { nowPlaying.value = id; queue.put(Play(id, phrase)) }
     override fun stop() { nowPlaying.value = null; queue.put(Stop) }
+    override fun tap(midi: Int) { queue.put(Tap(midi)) }
 
     private val thread = Thread({ runCatching { loop() }.onFailure { Log.e(TAG, "audio thread stopped", it); nowPlaying.value = null } }, "natto-audio")
         .apply { isDaemon = true; start() }
@@ -112,17 +119,31 @@ class PianoEngine(private val ctx: Context) : Sound {
         val buf = FloatArray(BLOCK * 2)
         var player: PhrasePlayer? = null
         var playingId: String? = null
+        val tapOffs = HashMap<Int, Int>()          // tapped key → frames left before its note-off
         while (true) {
             val cmd = if (player == null) queue.take() else queue.poll()
             when (cmd) {
-                is Play -> { synth.allOff(); player = PhrasePlayer(cmd.phrase, synth, rate); playingId = cmd.id; track.play() }
+                is Play -> { synth.allOff(); tapOffs.clear(); player = PhrasePlayer(cmd.phrase, synth, rate); playingId = cmd.id; track.play() }
                 Stop -> player?.stop()
+                is Tap -> {
+                    if (player == null) {
+                        // Nothing playing: the tap is its own one-note phrase (no id, so no button shows "stop").
+                        player = PhrasePlayer(Phrase(listOf(PlayNote(cmd.midi, 0.0, TAP_BEATS, TAP_VEL)), 60.0), synth, rate, rate)
+                        track.play()
+                    } else {
+                        synth.noteOff(cmd.midi); synth.noteOn(cmd.midi, TAP_VEL); tapOffs[cmd.midi] = (rate * TAP_BEATS).toInt()
+                    }
+                }
                 null -> {}
             }
             val p = player ?: continue
+            if (tapOffs.isNotEmpty()) {
+                val it = tapOffs.entries.iterator()
+                while (it.hasNext()) { val e = it.next(); e.setValue(e.value - BLOCK); if (e.value <= 0) { synth.noteOff(e.key); it.remove() } }
+            }
             p.render(buf, BLOCK)
             track.write(buf, 0, BLOCK * 2, AudioTrack.WRITE_BLOCKING)
-            if (p.done && synth.voices() == 0 || p.done && cmd == Stop) {
+            if (p.done && synth.voices() == 0 && tapOffs.isEmpty() || p.done && cmd == Stop) {
                 // Let a stop ring out briefly through the release, then go quiet.
                 repeat(8) { synth.render(buf, BLOCK); track.write(buf, 0, BLOCK * 2, AudioTrack.WRITE_BLOCKING) }
                 track.pause(); track.flush()
@@ -133,5 +154,5 @@ class PianoEngine(private val ctx: Context) : Sound {
         }
     }
 
-    private companion object { const val BLOCK = 256 }
+    private companion object { const val BLOCK = 256; const val TAP_BEATS = 1.2; const val TAP_VEL = 92 }
 }

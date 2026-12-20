@@ -67,7 +67,7 @@ fun ReadingScreen(onBack: () -> Unit) {
     val answered = picked?.let { q.isRightKey(it) }
 
     fun key(midi: Int) {
-        if (picked != null) { sound.play("key", Phrase(listOf(PlayNote(midi, 0.0, 1.5, 92)))); return }
+        if (picked != null) { sound.tap(midi); return }
         val ok = q.isRightKey(midi)
         picked = midi; total++; if (ok) right++
         val fast = Scheduler.isFast(Skill.NOTE, (System.currentTimeMillis() - shownAt).toInt())

@@ -12,6 +12,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -26,8 +31,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.natto.core.Pitch
 
-/** How a key is coloured: the right answer (green), the wrong pick (persimmon), or plain. */
-enum class KeyMark { NONE, RIGHT, WRONG }
+/**
+ * How a key is coloured: the right answer (green), the wrong pick (persimmon), LIT = "look here"
+ * (the next key to play, the colour note: persimmon tint and outline), GHOST = a black key shown
+ * for comparison only (grey: the reference note of F-5), or plain.
+ */
+enum class KeyMark { NONE, RIGHT, WRONG, LIT, GHOST }
+
+/** A mark on a key (F-4's degree circles, F-5's scale dots). */
+data class KeyDot(val text: String? = null, val style: Style = Style.INK) {
+    /** ACCENT = filled persimmon (chord tones, the colour note); OUTLINE = dashed ring (fill-ins); INK = a small dot (in the scale). */
+    enum class Style { ACCENT, OUTLINE, INK }
+}
 
 private val BLACK_PCS = setOf(1, 3, 6, 8, 10)
 fun isBlackKey(midi: Int) = Math.floorMod(midi, 12) in BLACK_PCS
@@ -53,6 +68,8 @@ fun PianoKeyboard(
     modifier: Modifier = Modifier,
     whiteCount: Int = 8,
     marks: Map<Int, KeyMark> = emptyMap(),
+    dots: Map<Int, KeyDot> = emptyMap(),
+    labels: Boolean = true,
     height: Dp = 168.dp,
 ) {
     require(!isBlackKey(lowMidi)) { "the keyboard starts on a white key" }
@@ -65,13 +82,18 @@ fun PianoKeyboard(
             val mark = marks[midi] ?: KeyMark.NONE
             val p = Pitch.sharpOf(midi)
             Key(midi, lang, onKey, Modifier.offset(x = w * i).width(w).height(height)
-                .background(when (mark) { KeyMark.RIGHT -> doneTint; KeyMark.WRONG -> Ink.persimmonTint; else -> Ink.card }, shape)
-                .border(1.dp, Ink.rule, shape)) {
+                .background(when (mark) { KeyMark.RIGHT -> doneTint; KeyMark.WRONG, KeyMark.LIT -> Ink.persimmonTint; else -> Ink.card }, shape)
+                .border(if (mark == KeyMark.LIT) 2.dp else 1.dp, if (mark == KeyMark.LIT) Ink.persimmon else Ink.rule, shape)) {
                 Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                    val c = when (mark) { KeyMark.RIGHT -> Ink.done; KeyMark.WRONG -> Ink.persimmonDeep; else -> Ink.ink }
-                    Text(p.letter.name, style = MaterialTheme.typography.titleMedium, color = c)
-                    Text(SOLFEGE.getValue(p.letter), style = MaterialTheme.typography.labelMedium, color = if (mark == KeyMark.NONE) Ink.muted else c)
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    dots[midi]?.let { Dot(it) }
+                    if (labels) {
+                        val c = when (mark) { KeyMark.RIGHT -> Ink.done; KeyMark.WRONG, KeyMark.LIT -> Ink.persimmonDeep; else -> Ink.ink }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(p.letter.name, style = MaterialTheme.typography.titleMedium, color = c)
+                            Text(SOLFEGE.getValue(p.letter), style = MaterialTheme.typography.labelMedium, color = if (mark == KeyMark.NONE) Ink.muted else c)
+                        }
+                    }
                 }
             }
         }
@@ -82,7 +104,25 @@ fun PianoKeyboard(
             if (!isBlackKey(midi)) return@forEachIndexed
             val mark = marks[midi] ?: KeyMark.NONE
             Key(midi, lang, onKey, Modifier.offset(x = w * (i + 1) - bw / 2).width(bw).height(height * 0.6f)
-                .background(when (mark) { KeyMark.RIGHT -> Ink.done; KeyMark.WRONG -> Ink.persimmon; else -> Ink.ink }, shape)) {}
+                .background(when (mark) { KeyMark.RIGHT -> Ink.done; KeyMark.WRONG, KeyMark.LIT -> Ink.persimmon; KeyMark.GHOST -> Ink.muted.copy(alpha = 0.55f); else -> Ink.ink }, shape)) {
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)) { dots[midi]?.let { Dot(it, onBlack = true) } }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dot(d: KeyDot, onBlack: Boolean = false) {
+    when (d.style) {
+        KeyDot.Style.INK -> Box(Modifier.size(8.dp).background(if (onBlack) Ink.card else Ink.ink, CircleShape))
+        KeyDot.Style.ACCENT -> Box(Modifier.size(24.dp).background(Ink.persimmon, CircleShape), contentAlignment = Alignment.Center) {
+            d.text?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = Ink.card) }
+        }
+        KeyDot.Style.OUTLINE -> Box(Modifier.size(24.dp).drawBehind {
+            drawCircle(Ink.muted, radius = size.minDimension / 2 - 1.dp.toPx(),
+                style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.5.dp.toPx()))))
+        }, contentAlignment = Alignment.Center) {
+            d.text?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = if (onBlack) Ink.card else Ink.inkSoft) }
         }
     }
 }

@@ -40,6 +40,11 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     the same note twice), landmark hint (`Clef.nearestLandmark`), `score` (ghost landmark + the note),
     `isRightKey` (keyboard answer by pitch class), `cardId` ("note-TREBLE-E4"), `keyboardLow` (C4 / C3).
   - `Pieces.kt` - the six v1 pieces' catalogue (title, style, tonic + mode, meter, what each unlocks).
+  - `Theory.kt` - F-4: `TheoryChord` (piece 1's C G Am F at keyboard roots C4 G3 A3 F4: arpeggio,
+    up-down + fingers, scale = chord tones 1 3 5 8 + fill-ins, thumb-under, `bridge` modes),
+    `changedDegree`, immutable `PlayAlong` (next key lit, wrong keys counted); F-5: `ColourLesson`
+    (Lydian/Mixolydian/Dorian/Phrygian on white-key roots F/G/D/E so the reference note is the one
+    black key; vamp + reference chords, the vamp chord holding the colour note, card "mode-DORIAN").
 - `:app` (`dev.natto.app`) - portrait, light only.
   - `NattoApp.kt` - top bar (title + VI/EN switch, content description "Đổi ngôn ngữ") and the bottom
     navigation `Tab` (Hôm nay · Bài nhạc · Bảng màu · Luyện tai, drawn stroke icons in `res/drawable`).
@@ -48,8 +53,20 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Theme.kt` - `Ink` palette, Literata (variable, opsz 24) + Be Vietnam Pro, Material 3 light scheme.
   - `Screens.kt` - Today (5/8/12 picker, current piece + 4 passes, Ôn lại, ear round), Pieces (from
     `Pieces.ALL`), Ear (placeholder).
-  - `ModesUi.kt` - Bảng màu: the ladder (colour degree underlined, Listen = scale over a drone) and
-    Phòng mode per mode (root chips; hear it; colour note vs its reference; the 7 chords with an
+  - `LadderUi.kt` - Bảng màu (F-6) + routing: root picker, Cùng gốc (degree chips: just-darkened note
+    persimmon, altered grey, colour note underlined) / Cùng họ (the parent scale's 7 modes, notes);
+    state pill from the mode's colour card (Mới / Đang học / Vững / Sắp quên; Locrian Để sau); one
+    line per row from 330 dp of row width, chips under the name below. Tap: a Mới colour → F-5, else
+    Phòng mode. Shared: `noteName` (Si♭), `DegreeChip`, `StatePill`, `Segmented`, `ROOTS`.
+  - `ColourUi.kt` - Màu mới (F-5): Nghe → Nốt màu (A/B the vamp with the colour vs reference note,
+    keyboard with the colour key lit and the reference black key grey, the chord that holds it) →
+    Đặt tên → Dùng (improvise, keys tap over the looping vamp, colour hits counted) → Gặp lại (card
+    recorded). Each step starts scrolled to the top; "Bỏ qua, vào Phòng mode" before the name.
+  - `TheoryUi.kt` - Lý thuyết (F-4), from the piece 1 card (Hôm nay, Bài nhạc): chord tabs (plays
+    block then broken), arpeggio on a staff with fingers, keyboard with degree circles (filled = chord,
+    dashed = fill-in) + RH fingering, bridge rows (tap = scale over drone), Nghe cả vòng, Chơi theo
+    (lights the arpeggio key by key; done = "arp-G" ARPEGGIO card, fast under 6 s).
+  - `ModesUi.kt` - Phòng mode (F-7) per mode (root chips; hear it; colour note vs its reference; the 7 chords with an
     orange dot on those holding the colour note, tap to hear; the scale on a staff with its key
     signature, colour note in persimmon, degrees under it; signature chord vs its twin (only the
     chords of the main vamp); where
@@ -64,13 +81,15 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     change on one background thread, atomic (tmp + rename); an unreadable file goes to `.bad` and
     Natto starts fresh. `LocalStore`; `StateStore(null)` = in memory (tests, default).
   - `Keyboard.kt` - `PianoKeyboard` (C to C, 8 white keys filling the width, letters + Đô–Rê–Mi,
-    black keys on top, each key a TalkBack button "Đô, C4" / "Đô thăng, C♯4"; `KeyMark` right/wrong).
+    black keys on top, each key a TalkBack button "Đô, C4" / "Đô thăng, C♯4"; `KeyMark` right / wrong /
+    LIT / GHOST, `KeyDot` accent / dashed outline / ink dot, `labels` off for F-4's circles).
   - `ReadingUi.kt` - Đọc note (opened from Hôm nay): clef chips, landmark-hint switch (both saved),
     the staff, the keyboard to answer (any octave counts), the note played at its real height after
     answering, then keys just play; each answer is a scheduler card (fast = under Skill.NOTE's 2.5 s).
     Hôm nay's Ôn lại shows how many cards are due and the count per state.
   - `audio/Audio.kt` - `Tsf` (JNI to `cpp/natto_synth.c`: load, noteOn/Off, allOff, render),
-    `NativeSynth` (core `Synth`), `Sound` (`nowPlaying`, play/stop/toggle), `SilentSound` (tests),
+    `NativeSynth` (core `Synth`), `Sound` (`nowPlaying`, play/stop/toggle, `tap` = one key over
+    whatever plays, a vamp keeps looping), `SilentSound` (tests; records `played` and `taps`),
     `PianoEngine` (copies `assets/sf2/piano.sf2` to filesDir, one render thread + AudioTrack,
     blocks when quiet; `MainActivity.onStop` stops it). Switching tab stops the sound.
   - Piano: FreePats "Upright Piano KW (small)" 2019-07-03, **CC0**, 9.0 MB, one preset; licences in
@@ -101,5 +120,7 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
    Robolectric native graphics (no device here): look at them after changing the engraving.
 4. ✅ Sound (piano, PhrasePlayer, Phòng mode playable) and the on-screen keyboard (0.4.0; used in
    Đọc note; `keyboard-360.png` snapshot).
-5. Screens F-1 … F-8 with real drills (note reading, tap rhythm, arpeggio, modes, ear rounds).
+5. Screens F-1 … F-8 with real drills. Done: F-4 Lý thuyết, F-5 Màu mới, F-6 Bảng màu, F-7 Phòng
+   mode (0.5.0); F-2 = single notes only. To do: F-1 session (owner's schedule decides it), F-2 on a
+   piece's melody, F-3 Nhịp, F-8 Luyện tai. Snapshots: `f4-theory.png`, `f5-colour.png`, `f6-ladder*.png`.
 6. Piece 1 drafted by Claude → owner review; then pieces 2–6.

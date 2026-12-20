@@ -98,58 +98,12 @@ private fun degreesText(m: Mode) = buildAnnotatedString {
     }
 }
 
-/** Bảng màu: the ladder (F-6), each mode with Listen, and a way into its room (F-7). */
-@Composable
-fun ModesScreen() {
-    var open by rememberSaveable { mutableStateOf<String?>(null) }
-    val mode = open?.let { Mode.valueOf(it) }
-    if (mode != null) ModeRoom(mode, onBack = { open = null }) else ModeLadder(onOpen = { open = it.name })
-}
-
-@Composable
-private fun ModeLadder(onOpen: (Mode) -> Unit) {
-    val lang = LocalLang.current
-    val root = Pitch.parse("C4")
-    Column(
-        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(t(S.MODES_LEAD), style = MaterialTheme.typography.bodyLarge, color = Ink.inkSoft)
-        Mode.entries.forEach { m ->
-            val later = ModeUses.ALL.getValue(m).laterInV1
-            val openDesc = "${t(S.OPEN_ROOM)}: C ${m.label(lang)}"
-            Panel {
-                Row(
-                    Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = openDesc) { onOpen(m) }
-                        .semantics { contentDescription = openDesc },
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("C ${m.label(lang)}", style = MaterialTheme.typography.titleMedium, color = if (later) Ink.muted else Ink.ink)
-                        Text(if (m.isMajor) t(S.PARENT_MAJOR) else t(S.PARENT_MINOR), style = MaterialTheme.typography.labelMedium, color = Ink.muted)
-                    }
-                    if (later) Text(t(S.LATER), style = MaterialTheme.typography.labelMedium, color = Ink.muted)
-                    Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = Ink.muted)
-                }
-                Text(degreesText(m), style = MaterialTheme.typography.bodyLarge)
-                Text(scale(root, m).joinToString(" ") { it.pitchClassName } +
-                    (m.colourDegree?.let { "   · ${t(S.COLOUR_NOTE)}: ${scale(root, m)[it - 1].pitchClassName}" } ?: ""),
-                    style = MaterialTheme.typography.labelMedium, color = Ink.muted)
-                PlayButton("ladder-${m.name}", Sounds.scaleOverDrone(root, m), t(S.LISTEN))
-            }
-        }
-        Spacer(Modifier.size(8.dp))
-    }
-}
-
-private val ROOTS = listOf("C4", "D4", "E4", "F4", "G3", "A3", "Bb3")
-
 /** Phòng mode (F-7): hear it, its colour note, the chords it makes, its signature chord, where it is used. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ModeRoom(mode: Mode, onBack: () -> Unit) {
+fun ModeRoom(mode: Mode, onBack: () -> Unit, initialRoot: String? = null) {
     val lang = LocalLang.current
-    var rootName by rememberSaveable(mode) { mutableStateOf(if (mode == Mode.DORIAN) "D4" else "C4") }
+    var rootName by rememberSaveable(mode) { mutableStateOf(initialRoot ?: if (mode == Mode.DORIAN) "D4" else "C4") }
     val root = Pitch.parse(rootName)
     val use = ModeUses.ALL.getValue(mode)
     val sc = scale(root, mode)

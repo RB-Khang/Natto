@@ -17,6 +17,9 @@ import dev.natto.core.StaffNote
 import dev.natto.core.TimeSig
 import java.io.File
 import org.junit.Rule
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -73,6 +76,25 @@ class StaffSnapshotTest {
     @Test fun readingScreen() {
         rule.setContent { NattoTheme { androidx.compose.material3.Surface(color = Ink.paper) { ReadingScreen(onBack = {}) } } }
         save("reading.png")
+    }
+
+    @Composable private fun Screen(content: @Composable () -> Unit) =
+        NattoTheme { androidx.compose.material3.Surface(color = Ink.paper) { content() } }
+
+    @Config(qualifiers = "w390dp-h1100dp-xhdpi")
+    @Test fun ladder() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder.png") }
+
+    @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    @Test fun ladderNarrow() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder-360.png") }
+
+    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Test fun theory() { rule.setContent { Screen { TheoryScreen("Ô cửa sổ tầng ba", onBack = {}) } }; save("f4-theory.png") }
+
+    @Config(qualifiers = "w390dp-h1100dp-xhdpi")
+    @Test fun colourLesson() {
+        rule.setContent { Screen { ColourLessonScreen(dev.natto.core.ColourLesson(dev.natto.core.Mode.DORIAN), onBack = {}, onRoom = { _, _ -> }) } }
+        rule.onNodeWithText("Tiếp: đổi một nốt").performClick()
+        save("f5-colour.png")
     }
 
     /** The narrowest common phone, with an answer marked: right (E, both octaves) and a wrong pick (F♯). */
