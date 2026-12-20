@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +43,7 @@ import dev.natto.core.PPQ
 import dev.natto.core.TimeSig
 import dev.natto.core.Answer
 import dev.natto.core.Clef
+import dev.natto.core.Engraver
 import dev.natto.core.Event
 import dev.natto.core.GoalProgress
 import dev.natto.core.LatencyGrade
@@ -127,6 +129,7 @@ fun TapScreen(ch: RhythmChapter, onBack: () -> Unit, onNext: () -> Unit) {
     val bpm = 72.0
     val beatMs = 60_000.0 / bpm
     val countIn = ch.time.beats
+    val beats = ch.bars * ch.time.beats                                   // the whole item (TAP_SYNC: two bars)
     var answers by remember(ch) { mutableStateOf(listOf<Answer>()) }
     var bar by remember(ch) { mutableStateOf(Rhythms.nextBar(ch)) }
     var run by remember(ch, bar) { mutableStateOf<TapRun?>(null) }
@@ -139,21 +142,21 @@ fun TapScreen(ch: RhythmChapter, onBack: () -> Unit, onNext: () -> Unit) {
         if (tapping) { taps = emptyList(); grade = null }
         else showAnswer = true
         sound.play(if (tapping) "metronome" else "bar-heard",
-            if (tapping) Rhythms.metronome(ch.time, 1, countIn, bpm) else Rhythms.barPhrase(bar, ch.time, bpm))
+            if (tapping) Rhythms.metronome(ch.time, ch.bars, countIn, bpm) else Rhythms.barPhrase(bar, ch.time, bpm, swing = ch.swing))
         run = TapRun(tapping, SystemClock.uptimeMillis() + (countIn * beatMs).toLong())
     }
     LaunchedEffect(run) {
         val r = run ?: return@LaunchedEffect
-        val end = r.t0 + (ch.time.beats * beatMs).toLong() + 450
+        val end = r.t0 + (beats * beatMs).toLong() + 450
         // Also capped by its own elapsed time, so it ends even where the clocks disagree (tests).
-        val cap = (countIn + ch.time.beats) * beatMs + 600
+        val cap = (countIn + beats) * beatMs + 600
         var waited = 0
         while (SystemClock.uptimeMillis() < end && waited < cap) {
             nowBeat = (SystemClock.uptimeMillis() - r.t0) / beatMs
             delay(16); waited += 16
         }
         if (r.tapping) {
-            val g = gradeTapsWithLatency(bar, ch.time, bpm, taps)
+            val g = gradeTapsWithLatency(bar, ch.time, bpm, taps, swing = ch.swing)
             grade = g; answers = answers + Answer(g.clean, 0); showAnswer = true
         }
         nowBeat = -99.0; run = null
@@ -161,11 +164,15 @@ fun TapScreen(ch: RhythmChapter, onBack: () -> Unit, onNext: () -> Unit) {
 
     ChapterFrame(ch.name, GoalProgress.of(ch.goal, answers), S.UNIT_BAR, onBack, onNext) {
         Text(t(S.TAP_LEAD).replace("%d", "${bpm.toInt()}"), style = MaterialTheme.typography.bodyMedium, color = Ink.inkSoft)
-        val playhead = run?.takeIf { !it.tapping && nowBeat >= 0 }?.let { Rhythms.eventAt(bar, (nowBeat * PPQ).toInt()) }
+        if (ch.swing) Text(t(S.TAP_SWING_NOTE), style = MaterialTheme.typography.bodyMedium, color = Ink.inkSoft)
+        val playhead = run?.takeIf { !it.tapping && nowBeat >= 0 }?.let { Rhythms.eventAt(bar, (nowBeat * PPQ).toInt(), ch.swing) }
+        val labels = Rhythms.countLabels(bar, ch.time)
         val shape = RoundedCornerShape(16.dp)
-        Box(Modifier.fillMaxWidth().background(Ink.card, shape).border(1.dp, Ink.hairline, shape).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-            StaffView(barScore(ch, bar, grade, if (showAnswer) Rhythms.countLabels(bar) else null, playhead),
-                description = t(S.STAFF_NOTE) + if (showAnswer) ": " + Rhythms.countLabels(bar).joinToString(" ") else "", space = 12.dp, alignLabels = true)
+        BoxWithConstraints(Modifier.fillMaxWidth().background(Ink.card, shape).border(1.dp, Ink.hairline, shape).padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+            val score = barScore(ch, bar, grade, if (showAnswer) labels else null, playhead)
+            // Two bars on one line: the staff shrinks to fit the card (never above 12 dp a space).
+            val space = minOf(12.dp, (maxWidth - 16.dp) / Engraver.layout(score).width.toFloat())
+            StaffView(score, description = t(S.STAFF_NOTE) + if (showAnswer) ": " + labels.joinToString(" ") else "", space = space, alignLabels = true)
         }
         // The pad: counts down during the count-in, says "Gõ!" during the bar; a press counts the moment the finger lands.
         val r = run
@@ -188,7 +195,7 @@ fun TapScreen(ch: RhythmChapter, onBack: () -> Unit, onNext: () -> Unit) {
                 r != null -> androidx.compose.foundation.layout.Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(if (tapping) t(S.TAP_NOW) else t(S.DEMO_PLAYING), style = MaterialTheme.typography.headlineMedium,
                         color = if (tapping) Ink.persimmonDeep else Ink.inkSoft)
-                    Text("${(nowBeat.toInt() + 1).coerceAtMost(ch.time.beats)}", style = MaterialTheme.typography.titleLarge, color = Ink.muted)
+                    Text("${nowBeat.toInt().coerceIn(0, beats - 1) % ch.time.beats + 1}", style = MaterialTheme.typography.titleLarge, color = Ink.muted)
                 }
                 else -> Text(t(S.TAP_PAD), style = MaterialTheme.typography.titleLarge, color = Ink.muted)
             }
@@ -199,7 +206,7 @@ fun TapScreen(ch: RhythmChapter, onBack: () -> Unit, onNext: () -> Unit) {
                 (if (g.score.results.any { it.grade == TapGrade.EARLY }) " · " + t(S.TAP_EARLY) else "") +
                 (if (g.score.results.any { it.grade == TapGrade.LATE }) " · " + t(S.TAP_LATE) else ""),
                 style = MaterialTheme.typography.bodyLarge, color = if (g.clean) Ink.done else Ink.persimmonDeep)
-            TapTimeline(bar, ch.time, bpm, g, taps)
+            TapTimeline(ch.time, beats, bpm, g, taps)
         }
         if (r == null) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -215,11 +222,11 @@ fun TapScreen(ch: RhythmChapter, onBack: () -> Unit, onNext: () -> Unit) {
 }
 
 /**
- * The answer against the try, on one bar of time: beat lines 1..4, the right hits on top (green on
+ * The answer against the try, over the item's [beats] (one or two bars): beat lines 1..4 per bar, the right hits on top (green on
  * time, orange early/late, hollow missed), your taps below (delay taken out; grey = an extra tap).
  */
 @Composable
-private fun TapTimeline(bar: List<Event>, time: TimeSig, bpm: Double, g: LatencyGrade, taps: List<Int>) {
+private fun TapTimeline(time: TimeSig, beats: Int, bpm: Double, g: LatencyGrade, taps: List<Int>) {
     val measurer = rememberTextMeasurer()
     val label = MaterialTheme.typography.labelMedium
     val rowRight = t(S.ROW_RIGHT); val rowYou = t(S.ROW_YOU)
@@ -227,13 +234,13 @@ private fun TapTimeline(bar: List<Event>, time: TimeSig, bpm: Double, g: Latency
     Canvas(Modifier.fillMaxWidth().height(96.dp).semantics { contentDescription = desc }) {
         val beatMs = 60_000.0 / bpm
         val left = 44.dp.toPx(); val right = size.width - 8.dp.toPx()
-        val from = -beatMs / 2; val to = time.beats * beatMs + beatMs / 2
+        val from = -beatMs / 2; val to = beats * beatMs + beatMs / 2
         fun x(ms: Double) = (left + (ms - from) / (to - from) * (right - left)).toFloat()
         val yTop = 30.dp.toPx(); val yBottom = 70.dp.toPx()
-        for (b in 0..time.beats) {
+        for (b in 0..beats) {
             val bx = x(b * beatMs)
-            drawLine(if (b == 0 || b == time.beats) Ink.rule else Ink.hairline, Offset(bx, 14.dp.toPx()), Offset(bx, size.height - 6.dp.toPx()), 1.dp.toPx())
-            if (b < time.beats) drawText(measurer.measure("${b + 1}", label.copy(color = Ink.muted)), topLeft = Offset(bx + 3.dp.toPx(), 0f))
+            drawLine(if (b % time.beats == 0) Ink.rule else Ink.hairline, Offset(bx, 14.dp.toPx()), Offset(bx, size.height - 6.dp.toPx()), 1.dp.toPx())
+            if (b < beats) drawText(measurer.measure("${b % time.beats + 1}", label.copy(color = Ink.muted)), topLeft = Offset(bx + 3.dp.toPx(), 0f))
         }
         drawText(measurer.measure(rowRight, label.copy(color = Ink.inkSoft)), topLeft = Offset(0f, yTop - 8.dp.toPx()))
         drawText(measurer.measure(rowYou, label.copy(color = Ink.inkSoft)), topLeft = Offset(0f, yBottom - 8.dp.toPx()))
@@ -258,7 +265,7 @@ private fun TapTimeline(bar: List<Event>, time: TimeSig, bpm: Double, g: Latency
     }
 }
 
-/** The bar on the middle line, with each hit green/orange after grading (a tied continuation follows its hit). */
+/** The bar on the middle line, with each hit green/orange after grading (a tied continuation follows its hit); "Swing" written above a swing item. */
 private fun barScore(ch: RhythmChapter, bar: List<Event>, grade: LatencyGrade?, labels: List<String>?, playhead: Int?): Score {
     val hitIndex = HashMap<Int, Int>()      // event index → hit number
     var tiedIn = false; var h = 0
@@ -277,7 +284,7 @@ private fun barScore(ch: RhythmChapter, bar: List<Event>, grade: LatencyGrade?, 
                 r.grade == TapGrade.ON_TIME -> StaffNote.Mark.RIGHT
                 else -> StaffNote.Mark.WRONG
             }
-            StaffNote(listOf(B4), e.duration, tieToNext = e.tiedToNext, mark = mark, label = label)
+            StaffNote(listOf(B4), e.duration, tieToNext = e.tiedToNext, chord = if (ch.swing && i == 0) "Swing" else null, mark = mark, label = label)
         }
     })
 }

@@ -93,6 +93,8 @@ fun RhythmChapter.title(lang: Lang): String = when (this) {
     RhythmChapter.TAP_RESTS -> S.R_TAP_RESTS
     RhythmChapter.TAP_DOTS_TIES -> S.R_TAP_DOTS
     RhythmChapter.TAP_THREE -> S.R_TAP_THREE
+    RhythmChapter.TAP_SYNC -> S.R_TAP_SYNC
+    RhythmChapter.TAP_SWING -> S.R_TAP_SWING
 }.of(lang)
 
 /** A chapter id (Đọc or Hợp âm) → its title, finish line, number in its course and the next one. */
@@ -105,7 +107,6 @@ fun chapterTitle(id: String, lang: Lang): String =
 /** Names of the v2 drills (those still planned show "Đang làm"). */
 val PLANNED_TITLES: Map<String, Pair<String, String>> = mapOf(
     "KEY_NAMES" to ("Tên phím" to "Key names"), "ACCIDENTALS" to ("Dấu thăng, giáng" to "Sharps and flats"),
-    "TAP_SYNC" to ("Gõ nhịp: đảo phách" to "Tap: syncopation"), "TAP_SWING" to ("Gõ nhịp: swing" to "Tap: swing"),
     "INTERVALS_STAFF" to ("Quãng trên khuông" to "Intervals on the staff"), "CHORD_READ" to ("Đọc hợp âm trên khuông" to "Read chords on the staff"),
     "NAME_KEY" to ("Gọi tên giọng" to "Name the key"), "CHORD_FOR_MELODY" to ("Hợp âm cho giai điệu" to "A chord for the melody"),
     "INVERSIONS" to ("Thế đảo" to "Inversions"), "NAME_DEGREE" to ("Gọi tên bậc" to "Name the degree"),

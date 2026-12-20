@@ -82,7 +82,7 @@ class AppTest {
     @Test fun opensOnReadWithTheChapters() {
         host() { ReadingHome() }
         rule.onNodeWithText("Đọc nhạc: nốt, nhịp phách", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("Đã xong 0/16 chương").assertIsDisplayed()
+        rule.onNodeWithText("Đã xong 0/18 chương").assertIsDisplayed()
         rule.onNodeWithText("Nốt mốc · Khoá Sol").assertIsDisplayed()
         rule.onNodeWithText("Cụm 4 nốt · Khoá Fa").performScrollTo().assertIsDisplayed()
     }
@@ -97,13 +97,13 @@ class AppTest {
         assertEquals(listOf("read"), sound.played)
         rule.onNodeWithText("1/10 nốt", substring = true).performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Quay lại").performClick()
-        rule.onNodeWithText("Đã xong 0/16 chương").assertIsDisplayed()
+        rule.onNodeWithText("Đã xong 0/18 chương").assertIsDisplayed()
     }
 
     @Test fun aDoneChapterIsTickedAndLeadsToTheNext() {
         val store = StateStore(null).apply { update { it.copy(chaptersDone = setOf("TREBLE_LANDMARKS")) } }
         host(store = store) { ReadingHome() }
-        rule.onNodeWithText("Đã xong 1/16 chương").assertIsDisplayed()
+        rule.onNodeWithText("Đã xong 1/18 chương").assertIsDisplayed()
         rule.onNodeWithText("Nốt mốc · Khoá Sol").performClick()
         rule.onNodeWithText("Xong chương này.").assertIsDisplayed()
         rule.onNodeWithText("Tiếp tục").performScrollTo().performClick()
