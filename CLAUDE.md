@@ -97,8 +97,10 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     Nốt tiếp; groups and melodies read left to right, the real note tapped after each key; a melody
     is played back in time once read).
   - `RhythmUi.kt` - `ValuesScreen` (a note/rest → 4 3 2 1½ 1 ½ beats, its name after answering) and
-    `TapScreen` (bar on the middle line, Start → metronome count-in + bar at 72 BPM, beat dots, a tap
-    pad timed by the touch event's uptime, graded per hit on the staff, Nghe đúng nhịp, Gõ lại, Ô tiếp).
+    `TapScreen` (bar on the middle line; Start → the pad counts down 4-3-2-1 with the clicks, then
+    "Gõ!" with the beat number; taps timed by the touch event's uptime; graded per hit on the staff;
+    Xem đáp án = count under the notes (`Rhythms.countLabels`, `StaffView(alignLabels)`) + the bar
+    played with a playhead; `TapTimeline` = right hits vs your taps on a beat grid; Gõ lại, Ô tiếp).
   - `audio/Audio.kt` - `Tsf` (JNI to `cpp/natto_synth.c`: load, noteOn/Off, allOff, render),
     `NativeSynth` (core `Synth`), `Sound` (`nowPlaying`, play/stop/toggle, `tap` = one key over
     whatever plays, a vamp keeps looping), `SilentSound` (tests; records `played` and `taps`),

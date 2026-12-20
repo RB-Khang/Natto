@@ -72,4 +72,12 @@ class RhythmChaptersTest {
         val p = Melodies.phrase(listOf(Pitch.parse("C4") to Duration.HALF, Pitch.parse("E4") to Duration.QUARTER))
         assertEquals(listOf(0.0, 2.0), p.notes.map { it.start })
     }
+
+    @Test fun `the count is written under the notes, rests and ties in brackets`() {
+        val bar = listOf(Event(Duration.QUARTER, tiedToNext = true), Event(Duration.EIGHTH), Event(Duration.EIGHTH),
+            Event(Duration.QUARTER, rest = true), Event(Duration.QUARTER))
+        assertEquals(listOf("1", "(2)", "&", "(3)", "4"), Rhythms.countLabels(bar))
+        assertEquals(listOf("1", "2", "&", "3"), Rhythms.countLabels(listOf(Event(Duration.QUARTER), Event(Duration.EIGHTH), Event(Duration.EIGHTH), Event(Duration.HALF))))
+        assertEquals(0, Rhythms.eventAt(bar, 0)); assertEquals(2, Rhythms.eventAt(bar, 72)); assertEquals(null, Rhythms.eventAt(bar, 192))
+    }
 }

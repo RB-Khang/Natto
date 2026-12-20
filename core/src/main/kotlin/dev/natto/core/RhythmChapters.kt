@@ -90,6 +90,28 @@ object Rhythms {
         return Phrase(notes + metronome(time, 1, countIn, bpm).notes.map { it.copy(velocity = 45) }, bpm)
     }
 
+    /**
+     * How the bar is counted, one label per event, as teachers write it under the notes: the beat
+     * number on a beat, "&" halfway; rests and tied continuations in brackets (counted, not played).
+     */
+    fun countLabels(bar: List<Event>): List<String> {
+        var t = 0; var tiedIn = false
+        return bar.map { e ->
+            val word = if (t % PPQ == 0) "${t / PPQ + 1}" else if (t % PPQ == PPQ / 2) "&" else "·"
+            val label = if (e.rest || tiedIn) "($word)" else word
+            tiedIn = !e.rest && e.tiedToNext
+            t += e.duration.ticks
+            label
+        }
+    }
+
+    /** The event sounding at [tick] of the bar (for the playhead while the answer plays), or null past the end. */
+    fun eventAt(bar: List<Event>, tick: Int): Int? {
+        var t = 0
+        bar.forEachIndexed { i, e -> if (tick >= t && tick < t + e.duration.ticks) return i; t += e.duration.ticks }
+        return null
+    }
+
     const val CLICK_HIGH = 96   // C7: a short, bright piano click
     const val CLICK_LOW = 91    // G6
 }

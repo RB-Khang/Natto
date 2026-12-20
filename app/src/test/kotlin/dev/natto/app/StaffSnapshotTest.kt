@@ -88,7 +88,14 @@ class StaffSnapshotTest {
     @Test fun groups() { rule.setContent { Screen { ChapterScreen(dev.natto.core.ReadingChapter.TREBLE_GROUPS, onBack = {}, onNext = {}) } }; save("read-groups.png") }
 
     @Config(qualifiers = "w390dp-h1000dp-xhdpi")
-    @Test fun tap() { rule.setContent { Screen { TapScreen(dev.natto.core.RhythmChapter.TAP_DOTS_TIES, onBack = {}, onNext = {}) } }; save("rhythm-tap.png") }
+    @Test fun tap() {
+        rule.setContent { Screen { TapScreen(dev.natto.core.RhythmChapter.TAP_DOTS_TIES, onBack = {}, onNext = {}) } }
+        rule.onNodeWithText("Bắt đầu").performClick()
+        rule.mainClock.advanceTimeBy(9_000)                  // graded with no taps: the timeline shows every hit missed
+        rule.onNodeWithText("Xem đáp án").performClick()
+        rule.mainClock.advanceTimeBy(5_000)                  // mid-bar: the playhead and the count
+        save("rhythm-tap.png")
+    }
 
     @Config(qualifiers = "w390dp-h900dp-xhdpi")
     @Test fun values() { rule.setContent { Screen { ValuesScreen(onBack = {}, onNext = {}) } }; save("rhythm-values.png") }

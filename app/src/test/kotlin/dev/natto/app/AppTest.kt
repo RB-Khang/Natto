@@ -183,18 +183,21 @@ class AppTest {
         rule.onNodeWithText(" = ", substring = true).performScrollTo().assertIsDisplayed()       // "Nốt … = N phách"
     }
 
-    @Test fun tappingStartsTheCountInThenGradesTheBar() {
+    @Test fun tappingCountsDownThenGradesTheBarAgainstTheAnswer() {
         val sound = SilentSound()
         rule.setContent { NattoApp(sound) }
         rule.onNodeWithText("Gõ nhịp: nốt tròn, trắng, đen").performScrollTo().performClick()
+        rule.onNodeWithText("Xem đáp án").performScrollTo().performClick()           // count under the notes + the bar played
+        assertEquals("bar-heard", sound.played.last())
+        rule.onNodeWithContentDescription("Khuông nhạc: 1", substring = true).assertExists()
+        rule.mainClock.advanceTimeBy(9_000)
         rule.onNodeWithText("Bắt đầu").performScrollTo().performClick()
         assertEquals("metronome", sound.played.last())
-        rule.onNodeWithText("Gõ").assertExists()
+        rule.onNodeWithText("4").assertExists()                                      // the pad counts down
         rule.mainClock.advanceTimeBy(9_000)                      // count-in + bar at 72 BPM, no taps
-        rule.onNodeWithText("0/", substring = true).performScrollTo().assertIsDisplayed()   // every hit missed
+        rule.onNodeWithText("nốt đúng nhịp", substring = true).performScrollTo().assertIsDisplayed()   // every hit missed
+        rule.onNodeWithContentDescription("Đúng / Bạn").assertExists()               // the timeline
         rule.onNodeWithText("1/6 ô nhịp", substring = true).performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Nghe đúng nhịp").performScrollTo().performClick()
-        assertEquals("bar-heard", sound.played.last())
         rule.onNodeWithText("Ô tiếp").performScrollTo().performClick()
         rule.onNodeWithText("Bắt đầu").performScrollTo().assertIsDisplayed()
     }

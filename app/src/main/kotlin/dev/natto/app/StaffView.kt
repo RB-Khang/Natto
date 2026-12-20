@@ -52,7 +52,7 @@ private object G {
  * (the drawing itself says nothing to a screen reader).
  */
 @Composable
-fun StaffView(score: Score, description: String, modifier: Modifier = Modifier, space: Dp = 9.dp) {
+fun StaffView(score: Score, description: String, modifier: Modifier = Modifier, space: Dp = 9.dp, alignLabels: Boolean = false) {
     val laid = remember(score) { Engraver.layout(score) }
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
@@ -88,7 +88,9 @@ fun StaffView(score: Score, description: String, modifier: Modifier = Modifier, 
         laid.barlines.forEach { bx -> drawLine(Ink.inkSoft, Offset(x(bx), y(0)), Offset(x(bx), y(8)), lineW * 1.3f) }
 
         val byGroup = laid.notes.filter { it.beamGroup != null }.groupBy { it.beamGroup }
-        laid.notes.forEachIndexed { i, n -> drawNote(n, laid.notes.getOrNull(i + 1), ::y, ::x, ::glyph, sp, measurer, chordStyle, wordStyle) }
+        // alignLabels: every label on one line under the lowest note or stem (a count under a rhythm).
+        val labelAt = if (alignLabels) laid.notes.minOf { labelLow(it) } else null
+        laid.notes.forEachIndexed { i, n -> drawNote(n, laid.notes.getOrNull(i + 1), ::y, ::x, ::glyph, sp, measurer, chordStyle, wordStyle, labelAt) }
         byGroup.values.forEach { g ->
             val first = g.first(); val last = g.last()
             val color = colorOf(StaffNote.Mark.NONE)
@@ -112,6 +114,9 @@ private fun colorOf(m: StaffNote.Mark): Color = when (m) {
     StaffNote.Mark.NONE -> Ink.ink
 }
 
+/** The lowest point of a note (head, a down stem, or the bottom line): its label goes under it. */
+private fun labelLow(n: LaidNote): Int = minOf(n.heads.minOfOrNull { h -> h.position } ?: 0, if (n.stemUp || n.rest) 0 else n.stemEnd.toInt(), 0)
+
 private fun stemX(n: LaidNote, x: (Double) -> Float, sp: Float): Float =
     if (n.stemUp) x(n.x + Engraver.HEAD_W) - sp * 0.12f else x(n.x)
 
@@ -119,7 +124,7 @@ private fun DrawScope.drawNote(
     n: LaidNote, next: LaidNote?,
     y: (Double) -> Float, x: (Double) -> Float,
     glyph: (String, Float, Float, Color) -> Unit,
-    sp: Float, measurer: TextMeasurer, chordStyle: TextStyle, wordStyle: TextStyle,
+    sp: Float, measurer: TextMeasurer, chordStyle: TextStyle, wordStyle: TextStyle, labelAt: Int? = null,
 ) {
     val color = colorOf(n.mark)
     val lineW = sp * 0.13f
@@ -162,7 +167,7 @@ private fun DrawScope.drawNote(
     }
     n.label?.let {
         val r = measurer.measure(it, wordStyle.copy(color = if (n.mark == StaffNote.Mark.NONE) Ink.inkSoft else color))
-        val low = minOf(n.heads.minOfOrNull { h -> h.position } ?: 0, if (n.stemUp) 0 else n.stemEnd.toInt(), 0)
+        val low = labelAt ?: labelLow(n)
         drawText(r, topLeft = Offset(x(n.x + Engraver.HEAD_W / 2) - r.size.width / 2f, y((low - 3).toDouble())))
     }
 }
