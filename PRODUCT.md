@@ -54,6 +54,22 @@ self-rating, no streaks, no points. Implemented in `core/Scheduler.kt`.
 
 Lydian and Phrygian open as vamps in Phòng mode once piece 4 starts; Locrian is "Để sau" in v1.
 
+## Refocus (owner, 2026-12-20): supersedes the structure, scheduler and pieces below
+
+- **No schedule.** Music becomes instinct through long listening, not a little each day; daily
+  doses with no end make learners give up. Chapters with a clear finish line instead (a rolling
+  window: e.g. last 20 notes ≥ 90 % right, under 2.5 s a note). The only "review" left: notes the
+  learner misses come up more often. No session length, no due cards, no Mới/Đang học/Vững/Sắp quên.
+- **Three things only:** (1) reading: single notes → groups → melodies, rhythm and beat structure,
+  drums later (optional); (2) chord construction → arpeggios, then modes and what they're for: the
+  aim is a *feeling* that they exist, not every scale; (3) ear training = sight-singing (xướng âm).
+- **No free play on the phone.** The keyboard answers and shows where a chord's notes are; that is
+  enough. Focus on arpeggios. F-5's improvise step is gone.
+- **The six original pieces are dropped.** Copyright limits make real repertoire pointless, and
+  made-up examples inside each lesson go straight to the point.
+- Tabs: **Đọc · Hợp âm · Modes · Luyện tai**. Build order: reading chapters (0.6.0) → rhythm and
+  melodies → chords (construction, find on the keyboard, arpeggio) → sight-singing → drums.
+
 ## Decided 2026-12-20
 
 - **Vietnamese copy keeps hard-to-picture concepts in English.** The modes tab is "Modes" (not

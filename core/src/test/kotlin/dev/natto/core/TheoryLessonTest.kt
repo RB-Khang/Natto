@@ -51,7 +51,6 @@ class TheoryLessonTest {
         assertEquals("G7", d.colourChord.name)
         assertEquals(listOf("Dm7", "G7"), d.chords.map { it.name })
         assertEquals(listOf("Dm7", "Gm7"), d.referenceChords.map { it.name })
-        assertEquals("mode-DORIAN", d.cardId)
         for (m in listOf(Mode.LYDIAN, Mode.MIXOLYDIAN, Mode.DORIAN, Mode.PHRYGIAN)) {
             val l = ColourLesson(m)
             assertTrue(l.scaleKeys.all { Pitch.sharpOf(it).alter == 0 }, "$m on white keys")

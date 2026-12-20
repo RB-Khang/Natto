@@ -44,36 +44,31 @@ import androidx.compose.ui.unit.dp
 import dev.natto.core.Clef
 import dev.natto.core.Duration
 import dev.natto.core.PlayAlong
-import dev.natto.core.Scheduler
 import dev.natto.core.Score
-import dev.natto.core.Skill
 import dev.natto.core.Sounds
 import dev.natto.core.StaffNote
 import dev.natto.core.Theory
 import dev.natto.core.TheoryChord
 import dev.natto.core.TimeSig
 import dev.natto.core.changedDegree
-import java.time.LocalDate
 
 /**
  * Lý thuyết (F-4) for piece 1: pick a chord → its arpeggio on the staff with right-hand fingers →
  * the scale as "arpeggio + fill-in notes" on the keyboard → the bridge to modes (keep the chord,
- * change one fill-in). "Chơi theo" lights the arpeggio key by key; finishing it is an ARPEGGIO card.
+ * change one fill-in). "Chơi theo" lights the arpeggio key by key and counts wrong keys.
  */
 @Composable
-fun TheoryScreen(pieceTitle: String, onBack: () -> Unit) {
+fun TheoryScreen() {
     val lang = LocalLang.current
     val sound = LocalSound.current
-    val store = LocalStore.current
     var chordIndex by rememberSaveable { mutableIntStateOf(0) }
     val chord = Theory.PIECE1[chordIndex]
     var along by remember(chord) { mutableStateOf<PlayAlong?>(null) }
-    var startedAt by remember(chord) { mutableLongStateOf(0L) }
     var result by remember(chord) { mutableStateOf<String?>(null) }
 
     fun startAlong() {
         sound.stop()
-        along = PlayAlong(chord.upDown.map { it.midi }); startedAt = System.currentTimeMillis(); result = null
+        along = PlayAlong(chord.upDown.map { it.midi }); result = null
     }
     fun key(midi: Int) {
         sound.tap(midi)
@@ -81,21 +76,15 @@ fun TheoryScreen(pieceTitle: String, onBack: () -> Unit) {
         along = a
         if (a.done) {
             val ok = a.mistakes == 0
-            val fast = Scheduler.isFast(Skill.ARPEGGIO, (System.currentTimeMillis() - startedAt).toInt())
-            val today = LocalDate.now().toEpochDay()
-            store.update { it.copy(cards = Scheduler.record(it.cards, "arp-${chord.name}", Skill.ARPEGGIO, ok, fast, today)) }
             result = if (ok) t(S.ALONG_CLEAN, lang) else t(S.ALONG_MISSES, lang).replace("%d", "${a.mistakes}")
             along = null
         }
     }
 
     Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { sound.stop(); onBack() }) { Icon(painterResource(R.drawable.ic_back), contentDescription = t(S.BACK), tint = Ink.ink) }
-            Column(Modifier.weight(1f)) {
-                Text("${t(S.PASS_THEORY)} · $pieceTitle", style = MaterialTheme.typography.titleMedium)
-                Text(t(S.THEORY_SUB), style = MaterialTheme.typography.labelMedium, color = Ink.muted)
-            }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+            Text("I – V – vi – IV · C G Am F", style = MaterialTheme.typography.titleMedium)
+            Text(t(S.THEORY_SUB), style = MaterialTheme.typography.labelMedium, color = Ink.muted)
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),

@@ -89,12 +89,8 @@ data class ColourLesson(val mode: Mode) {
     val keyboardLow: Int get() = root.midi
     val scaleKeys: List<Int> get() = scale(root, mode).map { it.midi } + (root.midi + 12)
 
-    val cardId: String get() = cardId(mode)
-
     companion object {
         private val WHITE_ROOT = mapOf(Mode.LYDIAN to "F4", Mode.MIXOLYDIAN to "G3", Mode.DORIAN to "D4", Mode.PHRYGIAN to "E4")
         fun has(mode: Mode): Boolean = mode in WHITE_ROOT
-        /** The scheduler card of a mode's colour ("mode-DORIAN"): Modes tab shows its state. */
-        fun cardId(mode: Mode): String = "mode-${mode.name}"
     }
 }

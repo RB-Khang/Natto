@@ -74,12 +74,18 @@ class StaffSnapshotTest {
 
     @Config(qualifiers = "w390dp-h844dp-xhdpi")
     @Test fun readingScreen() {
-        rule.setContent { NattoTheme { androidx.compose.material3.Surface(color = Ink.paper) { ReadingScreen(onBack = {}) } } }
+        rule.setContent { NattoTheme { androidx.compose.material3.Surface(color = Ink.paper) { ChapterScreen(dev.natto.core.ReadingChapter.TREBLE_OCTAVE, onBack = {}, onNext = {}) } } }
         save("reading.png")
     }
 
     @Composable private fun Screen(content: @Composable () -> Unit) =
         NattoTheme { androidx.compose.material3.Surface(color = Ink.paper) { content() } }
+
+    @Config(qualifiers = "w390dp-h1100dp-xhdpi")
+    @Test fun readingHome() { rule.setContent { Screen { ReadingHome() } }; save("read-home.png") }
+
+    @Config(qualifiers = "w390dp-h900dp-xhdpi")
+    @Test fun groups() { rule.setContent { Screen { ChapterScreen(dev.natto.core.ReadingChapter.TREBLE_GROUPS, onBack = {}, onNext = {}) } }; save("read-groups.png") }
 
     @Config(qualifiers = "w390dp-h1100dp-xhdpi")
     @Test fun ladder() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder.png") }
@@ -88,7 +94,7 @@ class StaffSnapshotTest {
     @Test fun ladderNarrow() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder-360.png") }
 
     @Config(qualifiers = "w390dp-h1500dp-xhdpi")
-    @Test fun theory() { rule.setContent { Screen { TheoryScreen("Ô cửa sổ tầng ba", onBack = {}) } }; save("f4-theory.png") }
+    @Test fun theory() { rule.setContent { Screen { TheoryScreen() } }; save("f4-theory.png") }
 
     @Config(qualifiers = "w390dp-h1100dp-xhdpi")
     @Test fun colourLesson() {

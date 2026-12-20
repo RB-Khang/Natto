@@ -1,7 +1,5 @@
 package dev.natto.app
 
-import dev.natto.core.Card
-import dev.natto.core.Skill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -19,7 +17,7 @@ class StateStoreTest {
         val store = StateStore(f, now)
         assertEquals(NattoState(), store.state.value)
         assertFalse(f.exists())
-        store.update { it.copy(minutes = 5, cards = listOf(Card("note-TREBLE-E4", Skill.NOTE, 2.5, 20_003, 2))) }
+        store.update { it.copy(chaptersDone = setOf("TREBLE_LOW"), misses = mapOf("E4" to 2), modesMet = setOf("DORIAN")) }
         assertTrue(f.exists())
         assertFalse(File(f.path + ".tmp").exists())
         assertEquals(store.state.value, StateStore(f, now).state.value)
@@ -35,7 +33,16 @@ class StateStoreTest {
     @Test fun unknownKeysAndValuesFallBack() {
         val s = StateStore.decode("""{"version":7,"lang":"FR","readingClef":"ALTO","future":true}""")
         assertEquals(Lang.VI, s.language)
-        assertEquals(dev.natto.core.Clef.TREBLE, s.clef)
-        assertEquals(8, s.minutes)
+        assertEquals(true, s.readingHint)
+    }
+
+    @Test fun aVersion1FileKeepsLanguageAndTheModesMet() {
+        val v1 = """{"version":1,"lang":"EN","minutes":12,"readingClef":"BASS","readingHint":false,
+            "cards":[{"id":"note-BASS-E3","skill":"NOTE","reviews":1},{"id":"mode-DORIAN","skill":"MODE_COLOUR","reviews":1},{"id":"arp-G","skill":"ARPEGGIO"}]}"""
+        val s = StateStore.decode(v1)
+        assertEquals(Lang.EN, s.language)
+        assertEquals(false, s.readingHint)
+        assertEquals(setOf("DORIAN"), s.modesMet)
+        assertEquals(NattoState.VERSION, s.version)
     }
 }

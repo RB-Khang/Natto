@@ -13,27 +13,12 @@ enum class Lang { VI, EN }
  */
 enum class S(val vi: String, val en: String) {
     APP("Natto", "Natto"),
-    TAB_TODAY("Hôm nay", "Today"),
-    TAB_PIECES("Bài nhạc", "Pieces"),
+    TAB_READ("Đọc", "Read"),
+    TAB_CHORDS("Hợp âm", "Chords"),
     TAB_MODES("Modes", "Modes"),
     TAB_EAR("Luyện tai", "Ear"),
     LANG_SWITCH("Đổi ngôn ngữ", "Change language"),
 
-    SESSION_LENGTH("Hôm nay học bao lâu?", "How long today?"),
-    MINUTES("phút", "min"),
-    START("Bắt đầu", "Start"),
-    CURRENT_PIECE("Bài đang học", "Current piece"),
-    PASS_LISTEN("Nghe & chơi", "Listen & play"),
-    PASS_RHYTHM("Nhịp", "Rhythm"),
-    PASS_READ("Đọc", "Read"),
-    PASS_THEORY("Lý thuyết", "Theory"),
-    REVIEW("Ôn lại", "Review"),
-    REVIEW_RULE("Thẻ sắp quên đi trước. Đúng và nhanh thì lâu mới gặp lại; sai thì mai gặp lại, ở giọng khác.",
-        "Cards about to fade come first. Right and fast: you'll see it much later. Wrong: tomorrow, in another key."),
-    EAR_ROUND("Vòng luyện tai", "Ear round"),
-    NO_REVIEW_YET("Chưa có thẻ nào cần ôn.", "Nothing to review yet."),
-    DUE_TODAY("cần ôn hôm nay", "due today"),
-    NONE_DUE("Hôm nay không có thẻ nào đến hạn.", "Nothing is due today."),
 
     MODES_TITLE("Các mode", "Mode colours"),
     MODES_LEAD("Từ sáng đến tối, mỗi bậc chỉ hạ đúng một nốt.", "Bright to dark: each step lowers exactly one note."),
@@ -60,9 +45,6 @@ enum class S(val vi: String, val en: String) {
     VAMPS_TITLE("Vamp để tập (lặp lại)", "Vamps to practise (looping)"),
     HOW_TO_PLAY("Cách chơi", "How to play"),
     LOCRIAN_LATER("Locrian để sau trong bản đầu: chủ âm là hợp âm giảm nên hiếm khi làm 'nhà'.", "Locrian comes later: its tonic chord is half-diminished, so it rarely feels like home."),
-    READ_TITLE("Đọc note", "Read notes"),
-    READ_OPEN("Luyện đọc note", "Practise reading notes"),
-    READ_LEAD("Đọc trên khuông, bấm phím đúng. Gợi ý: tìm từ nốt mốc gần nhất.", "Read it on the staff, press the right key. Hint: count from the nearest landmark."),
     READ_KEYS_PLAY("Bấm phím để nghe thử", "Press keys to try them"),
     TREBLE("Khoá Sol", "Treble clef"),
     BASS("Khoá Fa", "Bass clef"),
@@ -77,6 +59,23 @@ enum class S(val vi: String, val en: String) {
     ON_STAFF("Trên khuông nhạc", "On the staff"),
     SOON("Đang làm", "Coming soon"),
 
+    // Đọc: chapters with a finish line
+    READ_HOME_LEAD("Đọc nhạc, từ nốt rời tới cụm nốt. Mỗi chương có đích rõ: đạt là xong.", "Reading music, from single notes to groups. Each chapter has a clear finish line: reach it and you're done."),
+    CHAPTERS_DONE("Đã xong %1/%2 chương", "%1 of %2 chapters done"),
+    CHAPTER("Chương", "Chapter"),
+    CHAPTER_DONE("Đã xong · luyện thêm lúc nào cũng được", "Done · practise any time"),
+    CHAPTER_DONE_BANNER("Xong chương này.", "Chapter done."),
+    READ_HOME_FOOT("Nốt nào bạn hay sai sẽ được hỏi nhiều hơn. Tiếp theo: nhịp phách và câu giai điệu.", "Notes you miss come up more often. Next: rhythm and whole melodies."),
+    LANDMARKS("Nốt mốc", "Landmarks"),
+    GROUPS("Cụm 4 nốt", "Groups of 4"),
+    GOAL_TEXT("Xong khi: %1 nốt gần nhất đúng ≥ %2%, dưới %3 giây/nốt", "Done when: last %1 notes ≥ %2% right, under %3 s a note"),
+    GOAL_NOW("%1/%2 nốt · đúng %3% · %4 giây/nốt", "%1/%2 notes · %3% right · %4 s a note"),
+    GROUP_ASK("Đọc từ trái sang: nốt %1/%2", "Read left to right: note %1 of %2"),
+    NEXT_CHAPTER("Sang chương tiếp", "Next chapter"),
+    BACK_TO_CHAPTERS("Về danh sách chương", "Back to the chapters"),
+    STATE_NEW("Mới", "New"),
+    STATE_MET("Đã nghe", "Heard"),
+
     // Modes (F-6)
     ROOT_SHORT("Gốc", "Root"),
     LADDER_LEAD_SAME("Bảy mode trên cùng nốt %s. Mỗi hàng xuống, đúng một nốt hạ nửa cung.", "Seven colours on the same %s. Each row down, exactly one note gets a half step darker."),
@@ -86,8 +85,8 @@ enum class S(val vi: String, val en: String) {
     LEGEND_DARKENED("nốt vừa hạ", "note just darkened"),
     LEGEND_COLOUR("nốt đặc trưng", "its colour note"),
     LEGEND_ORDER("trên sáng, dưới tối", "bright on top, dark below"),
-    LADDER_FOOT("Trạng thái do lịch ôn tính: trả lời đúng và nhanh thì lên Vững, lâu không gặp thì thành Sắp quên. Chạm một hàng: mode Mới thì nghe trước, mode đã gặp thì vào Phòng mode.",
-        "States come from the review schedule: right and fast moves a mode to Solid, a long gap makes it About to forget. Tap a row: a New colour is heard first, one you've met opens its mode room."),
+    LADDER_FOOT("Chạm một hàng: mode Mới thì nghe trước rồi mới biết tên, mode đã nghe thì vào Phòng mode.",
+        "Tap a row: a New mode is heard first, then named; one you've heard opens its mode room."),
     FAMILY_FOOT("Ô đen là nốt gốc của mode. Gạch dưới là nốt đặc trưng của nó.", "The dark box is the mode's root. The underline marks its colour note."),
     FROM_DEGREE("bắt đầu từ bậc", "starts on degree"),
 
@@ -96,10 +95,8 @@ enum class S(val vi: String, val en: String) {
     STEP_LISTEN("Nghe", "Listen"),
     STEP_COLOUR("Đổi nốt", "Colour"),
     STEP_NAME("Đặt tên", "Name"),
-    STEP_USE("Dùng", "Use"),
-    STEP_AGAIN("Gặp lại", "Again"),
     COLOUR_LISTEN_HEAD("Nghe vamp này vài vòng. Chưa cần biết tên.", "Listen to this vamp for a few rounds. No name yet."),
-    COLOUR_LISTEN_LEAD("Bấm phím chơi theo bằng tai nếu muốn: tiếng phím chồng lên vamp.", "Play along by ear if you like: the keys sound over the vamp."),
+    COLOUR_LISTEN_LEAD("Để vamp chạy vài vòng cho quen tai, rồi sang bước tiếp.", "Let the vamp run a few rounds until it feels familiar, then go on."),
     COLOUR_HEAD("Cùng một vamp, đổi đúng một nốt. Nghe khác chỗ nào?", "Same vamp, exactly one note changed. What sounds different?"),
     WITH("Với", "With"),
     COLOUR_KEYS_NOTE("Phím cam: nốt đặc trưng. Phím đen xám: %s của bản thường.", "Orange key: the colour note. Grey black key: the plain version's %s."),
@@ -111,18 +108,12 @@ enum class S(val vi: String, val en: String) {
     NAME_LEAD("Nó giống %1 ở mọi nốt, trừ bậc %2: %3 thay cho %4.", "It matches %1 in every note but degree %2: %3 instead of %4."),
     NAME_LADDER("Trên bảng Modes: dưới %1, trên %2.", "On the colour ladder: below %1, above %2."),
     HEARD_IN("Hay gặp trong", "Heard in"),
-    USE_HEAD("Ứng tác trên vamp, nhấn vào nốt %s", "Improvise on the vamp, lean on %s"),
-    USE_HITS("Bạn đã nhấn nốt %s %d lần.", "You have landed on %s %d times."),
-    AGAIN_HEAD("Gặp lại ngày mai, ở giọng khác.", "See you tomorrow, in another key."),
-    AGAIN_LEAD("%s đã vào lịch ôn. Lần sau, tab Modes mở thẳng Phòng mode của nó: các hợp âm, vamp, cách dùng.", "%s is in your reviews now. The colour ladder opens its mode room directly: chords, vamps, how to use it."),
     NEXT_CHANGE_ONE("Tiếp: đổi một nốt", "Next: change one note"),
-    DONE("Xong", "Done"),
     SKIP_TO_ROOM("Bỏ qua, vào Phòng mode", "Skip to the mode room"),
     VAMP_LOOPS("Nền %s ngân dưới, lặp mãi", "%s held below, loops"),
     DRONE("Nền", "Drone"),
 
     // Lý thuyết (F-4)
-    THEORY_OPEN("Mở Lý thuyết", "Open Theory"),
     THEORY_SUB("Hợp âm rải → gam → cầu sang mode", "Arpeggio → scale → bridge to modes"),
     THEORY_HEAD("Bấm cả khối thành chơi từng nốt.", "Turn the block chord into one note at a time."),
     FINGERS_UNDER("Số dưới nốt là ngón tay phải: 1 ngón cái, 5 ngón út.", "Numbers under the notes are right-hand fingers: 1 thumb, 5 little finger."),
@@ -140,8 +131,7 @@ enum class S(val vi: String, val en: String) {
     PLAY_ALONG("Chơi theo, tay phải", "Play along, right hand"),
     RIGHT_HAND("Tay phải", "Right hand"),
     THUMB_UNDER("ngón cái luồn dưới sang %s", "thumb passes under to %s"),
-    PIECES_LEAD("Sáu bài nhạc ngắn. Mỗi bài: nghe & chơi, nhịp, đọc, lý thuyết.", "Six short pieces. Each: listen & play, rhythm, read, theory."),
-    EAR_LEAD("Mode hay gam gốc, vòng hợp âm, loại hợp âm, nốt bass.", "Mode or parent, progressions, chord quality, bass note.");
+    EAR_LEAD("Xướng âm: nhìn nốt rồi nghe, nghe rồi tìm nốt. Đang làm sau phần Đọc.", "Sight-singing: see the note then hear it, hear it then find it. Coming after Read.");
 
     fun of(lang: Lang): String = if (lang == Lang.VI) vi else en
 }

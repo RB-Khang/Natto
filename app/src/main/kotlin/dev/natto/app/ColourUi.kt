@@ -29,7 +29,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,13 +47,10 @@ import androidx.compose.ui.unit.dp
 import dev.natto.core.ColourLesson
 import dev.natto.core.Mode
 import dev.natto.core.ModeUses
-import dev.natto.core.Scheduler
-import dev.natto.core.Skill
 import dev.natto.core.Sounds
-import java.time.LocalDate
 
 /** The five steps of F-5, shown as the design's progress segments. */
-private enum class ColourStep(val label: S) { LISTEN(S.STEP_LISTEN), COLOUR(S.STEP_COLOUR), NAME(S.STEP_NAME), USE(S.STEP_USE), AGAIN(S.STEP_AGAIN) }
+private enum class ColourStep(val label: S) { LISTEN(S.STEP_LISTEN), COLOUR(S.STEP_COLOUR), NAME(S.STEP_NAME) }
 
 /** How each version sounds, in words a player would use (the design's "buồn, khép lại" / "ấm, mở ra"). */
 private fun feel(mode: Mode, colour: Boolean, lang: Lang): String {
@@ -90,7 +86,6 @@ fun ColourLessonScreen(lesson: ColourLesson, onBack: () -> Unit, onRoom: (Mode, 
     val step = ColourStep.valueOf(stepName)
     var withColour by rememberSaveable(lesson) { mutableStateOf(true) }
     var drone by rememberSaveable(lesson) { mutableStateOf(true) }
-    var colourHits by rememberSaveable(lesson) { mutableIntStateOf(0) }
     val mode = lesson.mode
     val colourName = noteName(lesson.colour, lang)
     val refName = noteName(lesson.referenceNote, lang)
@@ -125,7 +120,6 @@ fun ColourLessonScreen(lesson: ColourLesson, onBack: () -> Unit, onRoom: (Mode, 
                         onPlay = { if (now == vampId) sound.stop() else playVamp(true) },
                         onDrone = { drone = it; if (now == vampId) playVamp(true, it) })
                     Text(t(S.COLOUR_LISTEN_LEAD), style = MaterialTheme.typography.bodyMedium, color = Ink.inkSoft)
-                    PianoKeyboard(lesson.keyboardLow, onKey = sound::tap)
                 }
                 ColourStep.COLOUR -> {
                     Text(t(S.COLOUR_HEAD), style = MaterialTheme.typography.titleLarge)
@@ -177,42 +171,17 @@ fun ColourLessonScreen(lesson: ColourLesson, onBack: () -> Unit, onRoom: (Mode, 
                             style = MaterialTheme.typography.bodyMedium, color = Ink.inkSoft)
                     }
                 }
-                ColourStep.USE -> {
-                    Text(t(S.USE_HEAD).replace("%s", colourName), style = MaterialTheme.typography.titleLarge)
-                    VampCard(lesson.chords.joinToString(" → ") { it.name }, rootName, drone, playing = now == vampId,
-                        onPlay = { if (now == vampId) sound.stop() else playVamp(true) },
-                        onDrone = { drone = it; if (now == vampId) playVamp(true, it) })
-                    PianoKeyboard(lesson.keyboardLow, onKey = { k ->
-                        sound.tap(k)
-                        if (k % 12 == lesson.colour.midi % 12) colourHits++
-                    }, marks = mapOf(lesson.colour.midi to KeyMark.LIT), dots = mapOf(lesson.colour.midi to KeyDot(style = KeyDot.Style.ACCENT)))
-                    Text(t(S.USE_HITS).replace("%s", colourName).replace("%d", "$colourHits"), style = MaterialTheme.typography.bodyMedium,
-                        color = if (colourHits >= 3) Ink.done else Ink.inkSoft)
-                    Text("${t(S.HOW_TO_PLAY)}: ${if (lang == Lang.VI) ModeUses.ALL.getValue(mode).tipVi else ModeUses.ALL.getValue(mode).tipEn}",
-                        style = MaterialTheme.typography.bodyMedium, color = Ink.muted)
-                }
-                ColourStep.AGAIN -> {
-                    Text(t(S.AGAIN_HEAD), style = MaterialTheme.typography.titleLarge)
-                    Text(t(S.AGAIN_LEAD).replace("%s", mode.label(lang)), style = MaterialTheme.typography.bodyLarge, color = Ink.inkSoft)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(mode.label(lang), style = MaterialTheme.typography.titleMedium)
-                        StatePill(modeState(mode))
-                    }
-                }
             }
         }
         // The step's one main action, pinned at the bottom as in the design.
         val (label, action) = when (step) {
             ColourStep.LISTEN -> t(S.NEXT_CHANGE_ONE) to { go(ColourStep.COLOUR) }
-            ColourStep.COLOUR -> t(S.SEE_NAME) to { go(ColourStep.NAME) }
-            ColourStep.NAME -> t(S.USE_HEAD).replace("%s", colourName) to { go(ColourStep.USE); playVamp(true) }
-            ColourStep.USE -> t(S.DONE) to {
-                sound.stop()
-                val today = LocalDate.now().toEpochDay()
-                store.update { it.copy(cards = Scheduler.record(it.cards, lesson.cardId, Skill.MODE_COLOUR, correct = true, fast = false, today = today)) }
-                go(ColourStep.AGAIN)
+            ColourStep.COLOUR -> t(S.SEE_NAME) to {
+                // Heard it, found it: the mode counts as met (the Modes tab opens its room from now on).
+                store.update { it.copy(modesMet = it.modesMet + mode.name) }
+                go(ColourStep.NAME)
             }
-            ColourStep.AGAIN -> "${t(S.OPEN_ROOM)}: ${mode.label(lang)}" to { onRoom(mode, lesson.root.name) }
+            ColourStep.NAME -> "${t(S.OPEN_ROOM)}: ${mode.label(lang)}" to { onRoom(mode, lesson.root.name) }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
             Button(onClick = action, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),

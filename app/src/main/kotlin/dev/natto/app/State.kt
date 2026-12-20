@@ -3,10 +3,12 @@ package dev.natto.app
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
-import dev.natto.core.Card
-import dev.natto.core.Clef
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -14,22 +16,21 @@ import java.util.concurrent.Executors
 /**
  * Everything Natto remembers between launches, saved as JSON in filesDir (like Miso). Enums are
  * kept as their names so a renamed value can't stop the file from loading; unknown keys are ignored,
- * so a newer file still opens in an older build. Bump [VERSION] and migrate in [StateStore.decode]
- * when a field changes meaning.
+ * so a newer file still opens in an older build. Version 2 (2026-12-20): no review schedule any more;
+ * chapters done, notes missed (the reading drill asks them more), modes met in F-5.
  */
 @Serializable
 data class NattoState(
     val version: Int = VERSION,
     val lang: String = Lang.VI.name,
-    val minutes: Int = 8,
-    val readingClef: String = Clef.TREBLE.name,
     val readingHint: Boolean = true,
-    val cards: List<Card> = emptyList(),
+    val chaptersDone: Set<String> = emptySet(),
+    val misses: Map<String, Int> = emptyMap(),
+    val modesMet: Set<String> = emptySet(),
 ) {
     val language: Lang get() = runCatching { Lang.valueOf(lang) }.getOrDefault(Lang.VI)
-    val clef: Clef get() = runCatching { Clef.valueOf(readingClef) }.getOrDefault(Clef.TREBLE)
 
-    companion object { const val VERSION = 1 }
+    companion object { const val VERSION = 2 }
 }
 
 /**
@@ -66,7 +67,16 @@ class StateStore(
         private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
         fun encode(s: NattoState): String = json.encodeToString(NattoState.serializer(), s)
-        fun decode(text: String): NattoState = json.decodeFromString(NattoState.serializer(), text).copy(version = NattoState.VERSION)
+        /** Any version: version 1's scheduler cards are dropped, except "mode-DORIAN" → Dorian met. */
+        fun decode(text: String): NattoState {
+            val s = json.decodeFromString(NattoState.serializer(), text)
+            val root = json.parseToJsonElement(text).jsonObject
+            val v1Modes = if ((root["version"]?.jsonPrimitive?.intOrNull ?: 1) < 2)
+                root["cards"]?.jsonArray?.mapNotNull { it.jsonObject["id"]?.jsonPrimitive?.content }.orEmpty()
+                    .filter { it.startsWith("mode-") }.map { it.removePrefix("mode-") }
+            else emptyList()
+            return s.copy(version = NattoState.VERSION, modesMet = s.modesMet + v1Modes)
+        }
 
         private fun write(f: File, text: String) {
             f.parentFile?.mkdirs()

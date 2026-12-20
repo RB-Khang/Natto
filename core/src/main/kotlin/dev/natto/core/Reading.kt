@@ -12,8 +12,6 @@ data class ReadingQuestion(val clef: Clef, val pitch: Pitch, val landmark: Pitch
     fun isRight(answer: Letter): Boolean = answer == pitch.letter
     /** Answered on the keyboard: any key with the same pitch class, in any octave, is right. */
     fun isRightKey(midi: Int): Boolean = Math.floorMod(midi, 12) == Math.floorMod(pitch.midi, 12)
-    /** The scheduler card for this note on this clef ("note-TREBLE-E4"). */
-    val cardId: String get() = "note-${clef.name}-${pitch.name}"
     /** "+1", "−2", "0" (on the landmark itself). */
     val stepsLabel: String get() = when { steps > 0 -> "+$steps"; steps < 0 -> "−${-steps}"; else -> "0" }
 }

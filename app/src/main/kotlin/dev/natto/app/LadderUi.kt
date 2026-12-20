@@ -44,14 +44,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import dev.natto.core.CardState
 import dev.natto.core.ColourLesson
 import dev.natto.core.Mode
 import dev.natto.core.ModeUses
 import dev.natto.core.Pitch
-import dev.natto.core.Scheduler
 import dev.natto.core.scale
-import java.time.LocalDate
 
 /** The roots Modes tab and Phòng mode offer (the white keys + B♭, in a comfortable octave). */
 val ROOTS = listOf("C4", "D4", "E4", "F4", "G3", "A3", "Bb3")
@@ -74,27 +71,24 @@ fun Mode.move(lang: Lang): String = when (this) {
     Mode.LOCRIAN -> if (lang == Lang.VI) "gặp ở m7♭5" else "heard over m7♭5"
 }
 
-/** Where a mode sits for this learner: Để sau (Locrian in v1), else the state of its colour card. */
+/** Where a mode stands for this learner: met (heard in Mode mới, or a parent mode), new, or later (Locrian). */
+enum class ModeState(val label: S) { NEW(S.STATE_NEW), MET(S.STATE_MET), LATER(S.LATER) }
+
 @Composable
-fun modeState(m: Mode): CardState? {
-    if (ModeUses.ALL.getValue(m).laterInV1) return null
-    val cards = LocalStore.current.state.value.cards
-    val card = cards.firstOrNull { it.id == ColourLesson.cardId(m) } ?: return CardState.NEW
-    return Scheduler.state(card, LocalDate.now().toEpochDay())
+fun modeState(m: Mode): ModeState = when {
+    ModeUses.ALL.getValue(m).laterInV1 -> ModeState.LATER
+    !ColourLesson.has(m) || m.name in LocalStore.current.state.value.modesMet -> ModeState.MET
+    else -> ModeState.NEW
 }
 
 @Composable
-fun StatePill(state: CardState?) {
-    val lang = LocalLang.current
+fun StatePill(state: ModeState) {
     val (bg, fg) = when (state) {
-        null -> Ink.paperDeep to Ink.muted
-        CardState.NEW -> Color(0xFFDCEBF6) to Color(0xFF1D4F73)
-        CardState.LEARNING -> Color.Transparent to Ink.persimmonDeep
-        CardState.SOLID -> Ink.done.copy(alpha = 0.14f) to Ink.done
-        CardState.FADING -> Ink.highlight to Color(0xFF6B4A00)
+        ModeState.LATER -> Ink.paperDeep to Ink.muted
+        ModeState.NEW -> Color(0xFFDCEBF6) to Color(0xFF1D4F73)
+        ModeState.MET -> Ink.done.copy(alpha = 0.14f) to Ink.done
     }
-    val text = state?.let { if (lang == Lang.VI) it.vi else it.en } ?: t(S.LATER)
-    Text(text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = fg,
+    Text(t(state.label), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold), color = fg,
         modifier = Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp))
 }
 
@@ -157,7 +151,7 @@ private fun ModeLadder(onOpen: (Mode, String, Boolean) -> Unit) {
             Mode.entries.forEach { m ->
                 val state = modeState(m)
                 LadderRow(m.plainName, m.move(lang), state, "${t(S.OPEN_ROOM)}: ${root.pitchClassName} ${m.label(lang)}",
-                    onClick = { onOpen(m, rootName, state == CardState.NEW) }) {
+                    onClick = { onOpen(m, rootName, state == ModeState.NEW) }) {
                     val darkened = Mode.entries.getOrNull(m.ordinal - 1)?.darker?.second
                     m.degreeLabels.forEachIndexed { i, d ->
                         val altered = d.length > 1
@@ -177,7 +171,7 @@ private fun ModeLadder(onOpen: (Mode, String, Boolean) -> Unit) {
                 val state = modeState(m)
                 LadderRow("${noteName(tonic, lang)} ${m.plainName}", "${t(S.FROM_DEGREE)} ${i + 1}", state,
                     "${t(S.OPEN_ROOM)}: ${tonic.pitchClassName} ${m.label(lang)}",
-                    onClick = { onOpen(m, tonic.name, state == CardState.NEW) }) {
+                    onClick = { onOpen(m, tonic.name, state == ModeState.NEW) }) {
                     notes.forEachIndexed { j, p ->
                         DegreeChip(p.pitchClassName, fill = if (j == 0) Ink.ink else Ink.paperDeep, fg = if (j == 0) Ink.card else Ink.inkSoft,
                             underline = m.colourDegree == j + 1)
@@ -216,7 +210,7 @@ val Mode.plainName: String get() = name.lowercase().replaceFirstChar { it.upperc
  * in the design; narrower, the chips go under the name so the name never gets squeezed.
  */
 @Composable
-private fun LadderRow(title: String, sub: String, state: CardState?, desc: String, onClick: () -> Unit, chips: @Composable () -> Unit) {
+private fun LadderRow(title: String, sub: String, state: ModeState, desc: String, onClick: () -> Unit, chips: @Composable () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     BoxWithConstraints(
         Modifier.fillMaxWidth().background(Ink.card, shape).border(1.dp, Ink.hairline, shape)
@@ -226,7 +220,7 @@ private fun LadderRow(title: String, sub: String, state: CardState?, desc: Strin
     ) {
         val name = @Composable { m: Modifier ->
             Column(m) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = if (state == null) Ink.muted else Ink.ink, maxLines = 1)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = if (state == ModeState.LATER) Ink.muted else Ink.ink, maxLines = 1)
                 Text(sub, style = MaterialTheme.typography.labelMedium, color = Ink.muted, maxLines = 1)
             }
         }

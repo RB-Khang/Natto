@@ -24,10 +24,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
-/** The four tabs of the final design: Hôm nay · Bài nhạc · Modes tab · Luyện tai. */
+/**
+ * The four tabs (2026-12-20 refocus): Đọc (reading, chapters with an end) · Hợp âm (chords →
+ * arpeggios) · Modes · Luyện tai (sight-singing / ear). No daily session, no review schedule.
+ */
 enum class Tab(val label: S, val icon: Int) {
-    TODAY(S.TAB_TODAY, R.drawable.ic_tab_today),
-    PIECES(S.TAB_PIECES, R.drawable.ic_tab_pieces),
+    READ(S.TAB_READ, R.drawable.ic_tab_pieces),
+    CHORDS(S.TAB_CHORDS, R.drawable.ic_tab_chords),
     MODES(S.TAB_MODES, R.drawable.ic_tab_modes),
     EAR(S.TAB_EAR, R.drawable.ic_tab_ear),
 }
@@ -39,7 +42,7 @@ fun NattoApp(
     store: StateStore = androidx.compose.runtime.remember { StateStore(null) },
 ) {
     val lang = store.state.value.language
-    var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
+    var tab by rememberSaveable { mutableStateOf(Tab.READ) }
     NattoTheme {
         CompositionLocalProvider(LocalLang provides lang, LocalSound provides sound, LocalStore provides store) {
             Scaffold(
@@ -78,8 +81,8 @@ fun NattoApp(
             ) { inner ->
                 Box(Modifier.padding(inner).fillMaxSize()) {
                     when (tab) {
-                        Tab.TODAY -> TodayScreen()
-                        Tab.PIECES -> PiecesScreen()
+                        Tab.READ -> ReadingHome()
+                        Tab.CHORDS -> TheoryScreen()
                         Tab.MODES -> ModesScreen()
                         Tab.EAR -> EarScreen()
                     }
