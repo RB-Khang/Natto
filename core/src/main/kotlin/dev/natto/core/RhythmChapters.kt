@@ -7,15 +7,20 @@ import kotlin.random.Random
 /**
  * Nhịp phách chapters (after the note chapters): first what each note value and rest is worth,
  * then reading a one-bar rhythm off the staff and tapping it against a metronome. Each tapping
- * chapter adds one thing; bars are made up from that chapter's beat-sized cells.
+ * chapter adds one thing; bars are made up from that chapter's beat-sized cells. [bars] > 1 = an
+ * item of several bars with a push tied across each barline; [swing] = eighths written straight,
+ * played and graded swung (the off-beat eighth at 2/3 of the beat).
  */
-enum class RhythmChapter(val time: TimeSig, val cells: List<List<Event>>, val goal: Goal) {
+enum class RhythmChapter(val time: TimeSig, val cells: List<List<Event>>, val goal: Goal, val bars: Int = 1, val swing: Boolean = false) {
     VALUES(TimeSig.FOUR_FOUR, emptyList(), Goal(12, avgMs = 3000)),
     TAP_LONG(TimeSig.FOUR_FOUR, listOf(c(Q), c(Q), c(H), c(W)), TAP_GOAL),
     TAP_EIGHTHS(TimeSig.FOUR_FOUR, listOf(c(Q), c(H), c(E, E), c(E, E)), TAP_GOAL),
     TAP_RESTS(TimeSig.FOUR_FOUR, listOf(c(Q), c(E, E), listOf(Event(Q, rest = true)), listOf(Event(E, rest = true), Event(E)), c(H)), TAP_GOAL),
     TAP_DOTS_TIES(TimeSig.FOUR_FOUR, listOf(c(Q), c(E, E), c(DQ, E), listOf(Event(Q, tiedToNext = true), Event(E), Event(E)), c(DH)), TAP_GOAL),
-    TAP_THREE(TimeSig.THREE_FOUR, listOf(c(Q), c(E, E), c(H), c(DH)), TAP_GOAL);
+    TAP_THREE(TimeSig.THREE_FOUR, listOf(c(Q), c(E, E), c(H), c(DH)), TAP_GOAL),
+    TAP_SYNC(TimeSig.FOUR_FOUR, listOf(c(Q), c(E, E), c(DQ, E), listOf(Event(Q, tiedToNext = true), Event(E), Event(E)), c(H),
+        c(E, Q, E), listOf(Event(E, rest = true), Event(E))), TAP_GOAL, bars = 2),
+    TAP_SWING(TimeSig.FOUR_FOUR, listOf(c(Q), c(E, E), c(E, E), c(H)), TAP_GOAL, swing = true);
 
     val isTap: Boolean get() = this != VALUES
 }
@@ -43,25 +48,42 @@ object Rhythms {
     fun nextValue(previous: ValueQuestion?, random: Random = Random.Default): ValueQuestion =
         VALUES.filter { it != previous }.let { it[random.nextInt(it.size)] }
 
+    /** How a bar of several pushes into the next: "& of 4" (or "4 &" after an off-beat 3) tied over the barline. */
+    private val PUSHES = listOf(listOf(Event(E), Event(E, tiedToNext = true)), listOf(Event(E, rest = true), Event(E, tiedToNext = true)),
+        listOf(Event(E), Event(Q), Event(E, tiedToNext = true)))
+
     /**
-     * One made-up bar from the chapter's cells: cells are drawn until the bar is full (a cell that
-     * would overflow is skipped), at least two hits, and not the same bar as [previous].
+     * One made-up item (the chapter's [RhythmChapter.bars] bars) from its cells: cells are drawn until
+     * each bar is full (a cell that would overflow is skipped), at least two hits, not the same as
+     * [previous]. Several bars: each bar but the last ends in a push tied into a note on the next 1.
+     * Swing: at least one off-beat eighth (else there is nothing to swing).
      */
     fun nextBar(ch: RhythmChapter, previous: List<Event>? = null, random: Random = Random.Default): List<Event> {
         require(ch.isTap)
-        repeat(200) {
+        repeat(500) {
             val bar = mutableListOf<Event>()
-            var left = ch.time.barTicks
-            while (left > 0) {
-                val fits = ch.cells.filter { cell -> cell.sumOf { it.duration.ticks } <= left }
-                if (fits.isEmpty()) break
-                val cell = fits[random.nextInt(fits.size)]
-                bar += cell; left -= cell.sumOf { it.duration.ticks }
+            for (b in 0 until ch.bars) {
+                val push = if (b < ch.bars - 1) PUSHES[random.nextInt(PUSHES.size)] else emptyList()
+                var left = ch.time.barTicks - push.sumOf { it.duration.ticks }
+                val start = bar.size
+                while (left > 0) {
+                    val fits = ch.cells.filter { cell -> cell.sumOf { it.duration.ticks } <= left }
+                    if (fits.isEmpty()) break
+                    val cell = fits[random.nextInt(fits.size)]
+                    bar += cell; left -= cell.sumOf { it.duration.ticks }
+                }
+                if (left != 0 || (b > 0 && bar[start].rest)) { bar.clear(); break }
+                bar += push
             }
-            if (left == 0 && onsets(bar).size >= 2 && bar != previous) return bar
+            val ok = bar.isNotEmpty() && onsets(bar).size >= 2 && bar != previous &&
+                (!ch.swing || onsets(bar).any { it % PPQ == PPQ / 2 })
+            if (ok) return bar
         }
         error("no bar for $ch")
     }
+
+    /** Where a written tick is played: swung, an off-beat eighth moves to 2/3 of its beat. */
+    fun swingTick(tick: Int, swing: Boolean): Int = if (swing && tick % PPQ == PPQ / 2) tick + PPQ / 6 else tick
 
     /** The metronome: [countIn] beats of count-in, then the bar's beats; accent on each 1. Beats are quarter notes. */
     fun metronome(time: TimeSig, bars: Int = 1, countIn: Int = time.beats, bpm: Double): Phrase {
@@ -72,32 +94,35 @@ object Rhythms {
         }, bpm)
     }
 
-    /** The bar played on one note after the count-in (what it should have sounded like). */
-    fun barPhrase(bar: List<Event>, time: TimeSig, bpm: Double, midi: Int = 71, countIn: Int = time.beats): Phrase {
-        var t = countIn.toDouble()
+    /** The bar (or bars) played on one note after the count-in (what it should have sounded like); [swing] = eighths swung, clicks on the beat. */
+    fun barPhrase(bar: List<Event>, time: TimeSig, bpm: Double, midi: Int = 71, countIn: Int = time.beats, swing: Boolean = false): Phrase {
+        var t = 0
         val notes = mutableListOf<PlayNote>()
         var prevTied = false
         for (e in bar) {
-            val beats = e.duration.ticks.toDouble() / PPQ
+            val start = swingTick(t, swing); val end = swingTick(t + e.duration.ticks, swing)
+            val beats = (end - start).toDouble() / PPQ
             if (!e.rest) {
                 // A tied continuation lengthens the previous hit instead of striking again.
                 if (prevTied) notes[notes.lastIndex] = notes.last().let { it.copy(length = it.length + beats) }
-                else notes += PlayNote(midi, t, beats * 0.9, 90)
+                else notes += PlayNote(midi, countIn + start.toDouble() / PPQ, beats * 0.9, 90)
             }
             prevTied = !e.rest && e.tiedToNext
-            t += beats
+            t += e.duration.ticks
         }
-        return Phrase(notes + metronome(time, 1, countIn, bpm).notes.map { it.copy(velocity = 45) }, bpm)
+        val bars = maxOf(1, t / time.barTicks)
+        return Phrase(notes + metronome(time, bars, countIn, bpm).notes.map { it.copy(velocity = 45) }, bpm)
     }
 
     /**
      * How the bar is counted, one label per event, as teachers write it under the notes: the beat
-     * number on a beat, "&" halfway; rests and tied continuations in brackets (counted, not played).
+     * number on a beat (from 1 again in each bar), "&" halfway; rests and tied continuations in
+     * brackets (counted, not played).
      */
-    fun countLabels(bar: List<Event>): List<String> {
+    fun countLabels(bar: List<Event>, time: TimeSig = TimeSig.FOUR_FOUR): List<String> {
         var t = 0; var tiedIn = false
         return bar.map { e ->
-            val word = if (t % PPQ == 0) "${t / PPQ + 1}" else if (t % PPQ == PPQ / 2) "&" else "·"
+            val word = if (t % PPQ == 0) "${t % time.barTicks / PPQ + 1}" else if (t % PPQ == PPQ / 2) "&" else "·"
             val label = if (e.rest || tiedIn) "($word)" else word
             tiedIn = !e.rest && e.tiedToNext
             t += e.duration.ticks
@@ -105,10 +130,13 @@ object Rhythms {
         }
     }
 
-    /** The event sounding at [tick] of the bar (for the playhead while the answer plays), or null past the end. */
-    fun eventAt(bar: List<Event>, tick: Int): Int? {
+    /** The event sounding at [tick] (played time, swung or not) of the bar, for the playhead while the answer plays; null past the end. */
+    fun eventAt(bar: List<Event>, tick: Int, swing: Boolean = false): Int? {
         var t = 0
-        bar.forEachIndexed { i, e -> if (tick >= t && tick < t + e.duration.ticks) return i; t += e.duration.ticks }
+        bar.forEachIndexed { i, e ->
+            if (tick >= swingTick(t, swing) && tick < swingTick(t + e.duration.ticks, swing)) return i
+            t += e.duration.ticks
+        }
         return null
     }
 
@@ -126,13 +154,13 @@ data class LatencyGrade(val score: TapScore, val latencyMs: Int) {
     val clean: Boolean get() = score.results.all { it.grade == TapGrade.ON_TIME } && score.extraTaps == 0
 }
 
-fun gradeTapsWithLatency(bar: List<Event>, time: TimeSig, bpm: Double, taps: List<Int>, onTimeMs: Int = 90, windowMs: Int = 220): LatencyGrade {
-    val pattern = RhythmPattern("bar", "", "", time, bar)
+@Suppress("UNUSED_PARAMETER")
+fun gradeTapsWithLatency(bar: List<Event>, time: TimeSig, bpm: Double, taps: List<Int>, onTimeMs: Int = 90, windowMs: Int = 220, swing: Boolean = false): LatencyGrade {
     val msPerTick = 60_000.0 / bpm / PPQ
-    val expected = onsets(bar).map { (it * msPerTick).roundToInt() }
+    val expected = onsets(bar).map { (Rhythms.swingTick(it, swing) * msPerTick).roundToInt() }
     val offsets = expected.mapNotNull { e -> taps.minByOrNull { abs(it - e) }?.let { it - e }?.takeIf { abs(it) <= 350 } }.sorted()
     val latency = if (offsets.isEmpty()) 0 else offsets[offsets.size / 2].coerceIn(-60, 300)
-    return LatencyGrade(gradeTaps(pattern, bpm, taps.map { it - latency }, onTimeMs, windowMs), latency)
+    return LatencyGrade(gradeTapsAt(expected, taps.map { it - latency }, onTimeMs, windowMs), latency)
 }
 
 /**

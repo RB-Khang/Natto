@@ -101,7 +101,11 @@ data class TapScore(val results: List<TapResult>, val extraTaps: Int) {
 
 fun gradeTaps(pattern: RhythmPattern, bpm: Double, taps: List<Int>, onTimeMs: Int = 60, windowMs: Int = 150): TapScore {
     val msPerTick = 60_000.0 / bpm / PPQ
-    val expected = onsets(pattern.written).map { (it * msPerTick).roundToInt() }
+    return gradeTapsAt(onsets(pattern.written).map { (it * msPerTick).roundToInt() }, taps, onTimeMs, windowMs)
+}
+
+/** [gradeTaps] against hits already in ms (e.g. swung). */
+fun gradeTapsAt(expected: List<Int>, taps: List<Int>, onTimeMs: Int = 60, windowMs: Int = 150): TapScore {
     val used = BooleanArray(taps.size)
     val results = expected.map { e ->
         val best = taps.indices.filter { !used[it] && abs(taps[it] - e) <= windowMs }.minByOrNull { abs(taps[it] - e) }

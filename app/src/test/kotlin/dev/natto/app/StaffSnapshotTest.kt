@@ -97,6 +97,24 @@ class StaffSnapshotTest {
         save("rhythm-tap.png")
     }
 
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    @Test fun tapSync() {
+        rule.setContent { Screen { TapScreen(dev.natto.core.RhythmChapter.TAP_SYNC, onBack = {}, onNext = {}) } }
+        rule.onNodeWithText("Bắt đầu").performClick()
+        rule.mainClock.advanceTimeBy(13_000)                 // two bars: the timeline runs over 8 beats
+        rule.onNodeWithText("Xem đáp án").performClick()
+        rule.mainClock.advanceTimeBy(7_000)
+        save("rhythm-tap-sync.png")
+    }
+
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    @Test fun tapSwing() {
+        rule.setContent { Screen { TapScreen(dev.natto.core.RhythmChapter.TAP_SWING, onBack = {}, onNext = {}) } }
+        rule.onNodeWithText("Xem đáp án").performClick()
+        rule.mainClock.advanceTimeBy(5_000)
+        save("rhythm-tap-swing.png")
+    }
+
     @Config(qualifiers = "w390dp-h900dp-xhdpi")
     @Test fun values() { rule.setContent { Screen { ValuesScreen(onBack = {}, onNext = {}) } }; save("rhythm-values.png") }
 

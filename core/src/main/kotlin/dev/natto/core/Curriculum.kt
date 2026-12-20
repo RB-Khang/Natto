@@ -25,7 +25,7 @@ object Curriculum {
 
     /** Practice chapters planned in v2 but not built yet: the lesson shows them as "Đang làm". */
     val PLANNED: Set<String> = setOf(
-        "KEY_NAMES", "ACCIDENTALS", "TAP_SYNC", "TAP_SWING", "INTERVALS_STAFF", "CHORD_READ", "NAME_KEY", "CHORD_FOR_MELODY",
+        "KEY_NAMES", "ACCIDENTALS", "INTERVALS_STAFF", "CHORD_READ", "NAME_KEY", "CHORD_FOR_MELODY",
         "INVERSIONS", "NAME_DEGREE", "MODE_FROM_HOME", "NAME_MODE", "MODE_FOR_CHORD", "FIND_SCALE", "KEY_READING",
         "KEY_MELODY", "FIND_NUMERAL", "PROG_PLAY", "LEAD_SHEET", "EAR_CADENCE", "MAJOR_MINOR", "NEAREST_VOICING",
     )
