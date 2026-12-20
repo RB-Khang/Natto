@@ -276,7 +276,8 @@ enum class S(val vi: String, val en: String) {
     TRY_CHORD_AGAIN("Chưa đúng, bấm lại", "Not yet, try again"),
     NEXT_CHORD("Hợp âm tiếp", "Next chord"),
     MOVED("Bạn dời %1 nửa cung", "You moved %1 half steps"),
-    CLEAR_KEYS("Bỏ chọn", "Clear");
+    CLEAR_KEYS("Bỏ chọn", "Clear"),
+    LEAD_ROOTS("Giờ bấm nốt gốc của hợp âm %1 (%2/%3)", "Now press the root of %1 (%2/%3)");
 
     fun of(lang: Lang): String = if (lang == Lang.VI) vi else en
 }

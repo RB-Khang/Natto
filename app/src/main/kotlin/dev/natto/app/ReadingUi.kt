@@ -56,6 +56,8 @@ import dev.natto.core.EarChapter
 import dev.natto.core.EarCourse
 import dev.natto.core.Course
 import dev.natto.core.Melodies
+import dev.natto.core.MelodyGen
+import dev.natto.core.Notation
 import dev.natto.core.RhythmChapter
 import dev.natto.core.TimeSig
 import dev.natto.core.Duration
@@ -81,7 +83,7 @@ fun ReadingChapter.title(lang: Lang): String {
         ReadingChapter.TREBLE_LANDMARKS, ReadingChapter.BASS_LANDMARKS -> "${S.LANDMARKS.of(lang)} · $clefName"
         ReadingChapter.TREBLE_GROUPS, ReadingChapter.BASS_GROUPS -> "${S.GROUPS.of(lang)} · $clefName"
         ReadingChapter.TREBLE_MELODY, ReadingChapter.BASS_MELODY -> "${S.MELODY.of(lang)} · $clefName"
-        ReadingChapter.ACCIDENTALS, ReadingChapter.KEY_READING -> PLANNED_TITLES.getValue(name).let { if (lang == Lang.VI) it.first else it.second }
+        ReadingChapter.ACCIDENTALS, ReadingChapter.KEY_READING, ReadingChapter.KEY_MELODY, ReadingChapter.LEAD_SHEET -> DRILL_TITLES.getValue(name).let { if (lang == Lang.VI) it.first else it.second }
         else -> "$clefName ${notes.first()}–${notes.last()}"
     }
 }
@@ -102,10 +104,10 @@ fun chapterTitle(id: String, lang: Lang): String =
     ReadingChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: RhythmChapter.entries.firstOrNull { it.name == id }?.title(lang)
         ?: ChordChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: EarChapter.entries.firstOrNull { it.name == id }?.title(lang)
         ?: Curriculum.MODE_NEW[id]?.let { "${S.COLOUR_NEW.of(lang)} · ${it.label(lang)}" }
-        ?: PLANNED_TITLES[id]?.let { if (lang == Lang.VI) it.first else it.second } ?: id
+        ?: DRILL_TITLES[id]?.let { if (lang == Lang.VI) it.first else it.second } ?: id
 
 /** Names of the v2 drills (those still planned show "Đang làm"). */
-val PLANNED_TITLES: Map<String, Pair<String, String>> = mapOf(
+val DRILL_TITLES: Map<String, Pair<String, String>> = mapOf(
     "KEY_NAMES" to ("Tên phím" to "Key names"), "ACCIDENTALS" to ("Dấu thăng, giáng" to "Sharps and flats"),
     "INTERVALS_STAFF" to ("Quãng trên khuông" to "Intervals on the staff"), "CHORD_READ" to ("Đọc hợp âm trên khuông" to "Read chords on the staff"),
     "NAME_KEY" to ("Gọi tên giọng" to "Name the key"), "CHORD_FOR_MELODY" to ("Hợp âm cho giai điệu" to "A chord for the melody"),
@@ -301,10 +303,24 @@ fun ChapterScreen(ch: ReadingChapter, onBack: () -> Unit, onNext: () -> Unit) {
     var answers by remember(ch) { mutableStateOf(listOf<Answer>()) }
     var round by remember(ch) { mutableIntStateOf(0) }                    // a new question each round
     var lastNote by remember(ch) { mutableStateOf<Pitch?>(null) }          // never the same note twice in a row
-    val key = remember(ch, round) { dev.natto.core.KeySignature(ch.keys.random()) }
+    // v2 melodies (4.6, 5.8): from the generator, in a key, over chords
+    val gen = remember(ch, round) {
+        if (!ch.generated) null else {
+            val tonic = KEY_TONICS.getValue(ch.keys.random())
+            val spec = MelodyGen.randomSpec(listOf(tonic to false), if (ch == ReadingChapter.LEAD_SHEET) 4 else 2, 2, kotlin.random.Random.Default)
+            MelodyGen.generate(spec, kotlin.random.Random.nextLong())
+        }
+    }
+    val key = remember(ch, round) { dev.natto.core.KeySignature(gen?.keyFifths ?: ch.keys.random()) }
+    // Lead sheet: the chord symbol over the note where it changes, and the roots to press after the melody.
+    val chords = remember(ch, round) { if (ch == ReadingChapter.LEAD_SHEET && gen != null) Notation.parse(MelodyGen.notation(gen)).map { it.chord } else null }
+    val roots = chords?.filterNotNull()?.map { dev.natto.core.Lessons.parseChord(it).first.root } ?: emptyList()
+    var rootIndex by remember(ch, round) { mutableIntStateOf(0) }
+    var rootWrong by remember(ch, round) { mutableStateOf<Int?>(null) }
     // Notes with their written value: quarters for single notes and groups, real rhythm for melodies.
     val written = remember(ch, round) {
         when {
+            gen != null -> gen.notes.map { it.pitch!! to it.duration }
             ch.melody -> Melodies.next(ch.pitches)
             ch.chunk == 1 -> listOf(Chapters.nextNote(ch, store.state.value.misses, lastNote) to Duration.QUARTER)
             else -> Chapters.nextGroup(ch).map { key.spell(it) to Duration.QUARTER }
@@ -315,18 +331,28 @@ fun ChapterScreen(ch: ReadingChapter, onBack: () -> Unit, onNext: () -> Unit) {
     var results by remember(ch, round) { mutableStateOf(listOf<Pair<Int, Boolean>>()) }   // (key pressed, right)
     var askedAt by remember(ch, round) { mutableLongStateOf(System.currentTimeMillis()) }
     val progress = GoalProgress.of(ch.goal, answers)
-    val finished = results.size == notes.size
+    val melodyRead = results.size == notes.size
+    val finished = melodyRead && rootIndex >= roots.size
     val allRight = finished && results.all { it.second }
+    val heard = gen?.let { MelodyGen.phrase(it) } ?: Melodies.phrase(written)
 
     // A right answer moves on by itself after a beat (a melody waits: it is played back first);
     // a mistake stays on screen until "Nốt tiếp".
     LaunchedEffect(finished, allRight, round) {
-        if (finished && ch.melody) sound.play("melody", Melodies.phrase(written))
+        if (finished && ch.melody) sound.play("melody", heard)
         else if (finished && allRight) { delay(if (ch.chunk == 1) 700 else 900); round++ }
     }
 
     fun key(midi: Int) {
         if (finished) { sound.tap(midi); return }
+        if (melodyRead) {                          // lead sheet: the chord roots, in order
+            val right = Math.floorMod(midi, 12) == Math.floorMod(roots[rootIndex].midi, 12)
+            val now = System.currentTimeMillis()
+            answers = answers + Answer(right, (now - askedAt).toInt()); askedAt = now
+            sound.tap(midi)
+            if (right) { rootIndex++; rootWrong = null } else rootWrong = midi
+            return
+        }
         val target = notes[index]
         val right = Math.floorMod(midi, 12) == Math.floorMod(target.midi, 12)
         val now = System.currentTimeMillis()
@@ -352,17 +378,19 @@ fun ChapterScreen(ch: ReadingChapter, onBack: () -> Unit, onNext: () -> Unit) {
         Box(Modifier.fillMaxWidth().background(Ink.card, shape).border(1.dp, Ink.hairline, shape).padding(vertical = 12.dp),
             contentAlignment = Alignment.Center) {
             Box(Modifier.horizontalScroll(rememberScrollState())) {
-                StaffView(score(ch, written, index, results, hint).copy(key = key), description = staffDescription(ch, notes, finished), space = 12.dp)
+                StaffView(score(ch, written, index, results, hint).let { sc -> sc.copy(key = key,
+                    notes = if (chords == null) sc.notes else sc.notes.mapIndexed { i, n -> n.copy(chord = chords.getOrNull(i)) }) }, description = staffDescription(ch, notes, finished), space = 12.dp)
             }
         }
         Text(when {
+            melodyRead && !finished -> t(S.LEAD_ROOTS).replace("%1", chords!!.filterNotNull()[rootIndex]).replace("%2", "${rootIndex + 1}").replace("%3", "${roots.size}")
             !finished && ch.chunk != 1 -> t(S.GROUP_ASK).replace("%1", "${index + 1}").replace("%2", "${notes.size}")
             !finished -> t(S.READ_ASK)
             ch.melody -> t(S.MELODY_HEARD)
             else -> t(S.READ_KEYS_PLAY)
         }, style = MaterialTheme.typography.titleMedium)
         val low = Reading.keyboardLow(ch.clef)
-        val marks = buildMap {
+        val marks = if (melodyRead && !finished) buildMap { rootWrong?.let { put(it, KeyMark.WRONG) } } else buildMap {
             results.lastOrNull()?.let { (k, right) ->
                 val target = notes[results.size - 1]
                 if (!right) put(k, KeyMark.WRONG)
@@ -377,7 +405,7 @@ fun ChapterScreen(ch: ReadingChapter, onBack: () -> Unit, onNext: () -> Unit) {
                 style = MaterialTheme.typography.bodyLarge, color = Ink.persimmonDeep)
         }
         if (finished && (ch.melody || !allRight)) {
-            if (ch.melody) PlayButton("melody", Melodies.phrase(written), t(S.HEAR_AGAIN))
+            if (ch.melody) PlayButton("melody", heard, t(S.HEAR_AGAIN))
             Button(onClick = { sound.stop(); round++ }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Ink.persimmon)) { Text(t(if (ch.melody) S.NEXT_MELODY else S.NEXT_NOTE)) }
         }

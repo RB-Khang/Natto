@@ -163,10 +163,25 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
 ## v2 build status (docs/design/v2/LAYOUT.md §8)
 0.10.0: lesson engine, all 48 lessons as data (agents transcribed CURRICULUM.md + EN), map, part
 pages, lesson screen with Thử and Thực hành, Luyện, Tra cứu, chapter ↔ lesson chip/sheet, State v3.
-Not built yet (shown as "Đang làm"): the 22 PLANNED drills in `Curriculum.PLANNED` (KEY_NAMES,
-ACCIDENTALS, TAP_SYNC, TAP_SWING, staff-prompt variants, INVERSIONS, NAME_DEGREE, FIND_SCALE,
-KEY_READING, KEY_MELODY, FIND_NUMERAL, PROG_PLAY, LEAD_SHEET, EAR_CADENCE, MAJOR_MINOR,
-NEAREST_VOICING, MODE_FROM_HOME, NAME_MODE, MODE_FOR_CHORD, NAME_KEY, CHORD_READ, CHORD_FOR_MELODY).
+0.11.0: all 22 planned drills built (`Curriculum.PLANNED` is empty; the "Đang làm" path stays):
+- `core/Drills.kt` - `Drill` (16: KEY_NAMES, INTERVALS_STAFF, CHORD_READ, INVERSIONS, FIND_SCALE,
+  NAME_DEGREE, NAME_KEY, MAJOR_MINOR, FIND_NUMERAL, PROG_PLAY, EAR_CADENCE, CHORD_FOR_MELODY,
+  NEAREST_VOICING, MODE_FROM_HOME, NAME_MODE, MODE_FOR_CHORD) making `ChoiceItem`s (chips, optional
+  staff/keys figure and sound; `autoPlay` for ear drills) or `KeysItem`s (`KeyMode` ONE / CLASSES
+  (multi-step for PROG_PLAY) / SEQUENCE (scales) / NEAREST (exact keys, movement ≤ least + 2)),
+  `Diatonic` (chords + Roman numerals, major and minor incl. borrowed V7), `Names`. One app screen
+  draws them all: `app/DrillUi.kt` `DrillScreen`. FIND_SCALE, FIND_NUMERAL, PROG_PLAY are shared by
+  several lessons (`Curriculum.SHARED`).
+- `ReadingChapter` adds ACCIDENTALS (1.7), KEY_READING (4.3, `keys` = signatures, `KeySignature.spell`),
+  KEY_MELODY (4.6) and LEAD_SHEET (5.8: chord symbols, then the roots) from `MelodyGen`; these four are
+  `Course.V2_ONLY` (not in the old Đọc list, so `Course.ORDER` stays 18).
+- `RhythmChapter` adds TAP_SYNC (2 bars, a push tied over the barline) and TAP_SWING (swung
+  off-beats at 2/3, demo swung, graded at the swung time): `bars`, `swing`, `gradeTapsAt`.
+- `core/MelodyGen.kt` - melody generator v2 + `MelodyRules.validate` (CURRICULUM.md rules 1–14;
+  10 000 seeds per level and every fixed lesson example validated in `MelodyGenTest`),
+  `chordForMelody` (a bar whose strong beats fit exactly one of I / IV / V).
+- Luyện lists every built chapter in lesson order (`Curriculum.PRACTICE_ORDER`, `practiceGroup`).
+Snapshots: `drill-*.png`, `tap-sync.png`, `tap-swing.png`. Not phone-tested yet.
 Owner decisions 2026-12-20: 3 tabs, no locks, English for terms without a good VI word, no
 bright/dark metaphor, keep 5.7, add swing (2.8). Fixed Đô = C unanswered: kept.
 

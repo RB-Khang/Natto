@@ -21,6 +21,7 @@ enum class Drill(val goal: Goal) {
     FIND_NUMERAL(Goal(10, avgMs = 12000)),
     PROG_PLAY(Goal(6, accuracy = 0.8, avgMs = Int.MAX_VALUE)),
     EAR_CADENCE(Goal(12, accuracy = 0.8, avgMs = Int.MAX_VALUE)),
+    CHORD_FOR_MELODY(Goal(10, avgMs = 8000)),
     NEAREST_VOICING(Goal(8, accuracy = 0.8, avgMs = Int.MAX_VALUE)),
     MODE_FROM_HOME(Goal(12, avgMs = 6000)),
     NAME_MODE(Goal(12, avgMs = 7000)),
@@ -163,6 +164,7 @@ object Drills {
         Drill.FIND_NUMERAL -> findNumeral(r)
         Drill.PROG_PLAY -> progPlay(r)
         Drill.EAR_CADENCE -> cadence(r)
+        Drill.CHORD_FOR_MELODY -> chordForMelody(r)
         Drill.NEAREST_VOICING -> nearest(r)
         Drill.MODE_FROM_HOME -> modeFromHome(r)
         Drill.NAME_MODE -> nameMode(r)
@@ -400,6 +402,25 @@ object Drills {
         val notes = chords.flatMapIndexed { bar, c -> Lessons.voiceChord(c.name).map { kk -> PlayNote(kk, bar * 2.0, if (bar == 3) 3.5 else 1.9, if (kk < 48) 76 else 70) } }
         return ChoiceItem(Txt("Nghe hai hợp âm cuối: câu kết kiểu gì?", "Listen to the last two chords: which cadence?"),
             Cadence.entries.map { Txt(it.vi, it.en) }, k.ordinal, autoPlay = true, listen = Phrase(notes, 84.0), explain = why)
+    }
+
+    private fun chordForMelody(r: Random): ChoiceItem {
+        val tonic = listOf("C4", "G4", "F4").map { Pitch.parse(it) }.pick(r)
+        val it = MelodyGen.chordForMelody(tonic, r)
+        // the notes on beats 1 and 3, and any note longer than a beat: they spell the chord
+        var t = 0
+        val strong = mutableListOf<Pitch>()
+        it.melody.notes.forEach { n -> n.pitch?.let { p -> if (t % (2 * PPQ) == 0 || n.duration.ticks > PPQ) strong += p }; t += n.duration.ticks }
+        val names = strong.map { p -> p.pitchClassName }.distinct().joinToString(", ")
+        val right = it.options[it.answer]
+        val nums = listOf("I", "IV", "V")
+        val notesOf = Lessons.parseChord(right).first.notes.joinToString(" ") { p -> p.pitchClassName }
+        return ChoiceItem(Txt("Ô nhịp này hợp với hợp âm nào? Nhìn nốt ở phách 1 và 3.", "Which chord fits this bar? Look at beats 1 and 3."),
+            it.options.mapIndexed { i, o -> Txt("$o (${nums[i]})", "$o (${nums[i]})") }, it.answer,
+            figure = Figure.Staff(it.notation, key = it.keyFifths, time = TimeSig.FOUR_FOUR), listen = MelodyGen.phrase(it.melody, backing = false),
+            sub = keyLine(tonic, false),
+            explain = Txt("Phách mạnh: $names. Chỉ $right ($notesOf) có đủ: các nốt khác là nốt lướt hoặc nốt thêu.",
+                "Strong beats: $names. Only $right ($notesOf) holds them all; the other notes are passing or neighbour notes."))
     }
 
     /** Total hand movement between two voicings with the same number of notes (voices matched low to high). */

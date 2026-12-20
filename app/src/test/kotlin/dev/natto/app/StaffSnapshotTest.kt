@@ -170,6 +170,12 @@ class StaffSnapshotTest {
     @Test fun keyReading() { rule.setContent { Screen { ChapterHost("KEY_READING", onBack = {}, onNext = {}) } }; save("drill-key_reading.png") }
 
     @Config(qualifiers = "w390dp-h1300dp-xhdpi")
+    @Test fun keyMelody() { rule.setContent { Screen { ChapterHost("KEY_MELODY", onBack = {}, onNext = {}) } }; save("drill-key_melody.png") }
+
+    @Config(qualifiers = "w390dp-h1300dp-xhdpi")
+    @Test fun leadSheet() { rule.setContent { Screen { ChapterHost("LEAD_SHEET", onBack = {}, onNext = {}) } }; save("drill-lead_sheet.png") }
+
+    @Config(qualifiers = "w390dp-h1300dp-xhdpi")
     @Test fun accidentals() { rule.setContent { Screen { ChapterHost("ACCIDENTALS", onBack = {}, onNext = {}) } }; save("drill-accidentals.png") }
 
     @Config(qualifiers = "w390dp-h1100dp-xhdpi")

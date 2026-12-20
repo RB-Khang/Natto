@@ -48,7 +48,14 @@ enum class ReadingChapter(val clef: Clef, val notes: List<String>, val chunk: In
     /** 4.3: groups of 4 read in G, D, F or B♭; the signature changes the notes, not the staff. */
     KEY_READING(Clef.TREBLE, range("C4", "C5"), 4, Goal(32, avgMs = 2500), keys = listOf(1, 2, -1, -2)),
     TREBLE_MELODY(Clef.TREBLE, range("C4", "C5"), 0, Goal(32, avgMs = 2000), melody = true),
-    BASS_MELODY(Clef.BASS, range("G2", "G3"), 0, Goal(32, avgMs = 2000), melody = true);
+    BASS_MELODY(Clef.BASS, range("G2", "G3"), 0, Goal(32, avgMs = 2000), melody = true),
+    /** 4.6: two bars from [MelodyGen] in G or F (fits its chords, heard over them once read). */
+    KEY_MELODY(Clef.TREBLE, range("C4", "C5"), 0, Goal(32, avgMs = 2000), melody = true, keys = listOf(1, -1)),
+    /** 5.8: four bars with chord symbols in C, G or F; after the melody, the root of each chord. */
+    LEAD_SHEET(Clef.TREBLE, range("C4", "C5"), 0, Goal(40, avgMs = 2500), melody = true, keys = listOf(0, 1, -1));
+
+    /** Made by the melody generator v2 (keys + chords), not [Melodies]. */
+    val generated: Boolean get() = this == KEY_MELODY || this == LEAD_SHEET
 
     val pitches: List<Pitch> get() = notes.map { Pitch.parse(it) }
 }

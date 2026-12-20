@@ -68,7 +68,8 @@ fun DrillScreen(d: Drill, onBack: () -> Unit, onNext: () -> Unit) {
     ChapterFrame(d.name, GoalProgress.of(d.goal, answers), S.UNIT_QUESTION, onBack, onNext) {
         Text(tx(item.prompt), style = MaterialTheme.typography.bodyLarge, color = Ink.inkSoft)
         if (item is KeysItem && item.labels.isNotEmpty()) Unit
-        else item.big?.let { BigCard(it, item.sub?.let { s -> tx(s) }) }
+        else if (item.big != null) BigCard(item.big!!, item.sub?.let { s -> tx(s) })
+        else item.sub?.let { Text(tx(it), style = MaterialTheme.typography.titleMedium, color = Ink.persimmonDeep) }
         item.figure?.let { FigureView(it) }
         item.listen?.let { PlayButton(listenId, it, t(if (item is ChoiceItem && item.autoPlay) S.HEAR_AGAIN else S.LISTEN)) }
         when (item) {

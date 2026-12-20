@@ -24,11 +24,7 @@ object Curriculum {
     val MODE_NEW: Map<String, Mode> = listOf(Mode.LYDIAN, Mode.MIXOLYDIAN, Mode.DORIAN, Mode.PHRYGIAN).associateBy { "MODE_NEW_${it.name}" }
 
     /** Practice chapters planned in v2 but not built yet: the lesson shows them as "Đang làm". */
-    val PLANNED: Set<String> = setOf(
-        "KEY_NAMES", "ACCIDENTALS", "INTERVALS_STAFF", "CHORD_READ", "NAME_KEY", "CHORD_FOR_MELODY",
-        "INVERSIONS", "NAME_DEGREE", "MODE_FROM_HOME", "NAME_MODE", "MODE_FOR_CHORD", "FIND_SCALE", "KEY_READING",
-        "KEY_MELODY", "FIND_NUMERAL", "PROG_PLAY", "LEAD_SHEET", "EAR_CADENCE", "MAJOR_MINOR", "NEAREST_VOICING",
-    ) - Drill.entries.map { it.name }.toSet() - Course.V2_ONLY.map { it.name }.toSet()
+    val PLANNED: Set<String> = emptySet()   // all 22 v2 drills are built (0.11.0)
 
     /** Drills several lessons practise on purpose (minor items in 4.5 and 5.7, ii–V–I in 5.6). */
     val SHARED: Set<String> = setOf("FIND_SCALE", "FIND_NUMERAL", "PROG_PLAY")
