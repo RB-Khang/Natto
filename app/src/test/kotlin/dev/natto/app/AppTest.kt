@@ -84,9 +84,12 @@ class AppTest {
         rule.onNodeWithText("Luyện đọc note").performScrollTo().performClick()
         rule.onNodeWithText("0/0 đúng").assertIsDisplayed()
         rule.onNodeWithText("Nốt này là nốt gì?").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("C").performScrollTo().performClick()                  // whatever the note: an answer is graded
+        rule.onNodeWithContentDescription("Đô, C4").performScrollTo().performClick()   // whatever the note: an answer is graded
         assertEquals(listOf("read"), sound.played)               // the note is heard after answering
         rule.onNodeWithText("/1 đúng", substring = true).assertIsDisplayed()   // one answer counted
+        rule.onNodeWithContentDescription("Rê thăng, D♯4").performScrollTo().performClick()   // after answering, keys just play
+        assertEquals(listOf("read", "key"), sound.played)
+        rule.onNodeWithText("/1 đúng", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Nốt tiếp").performScrollTo().performClick()
         rule.onNodeWithText("Khoá Fa").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Khuông nhạc, Khoá Fa", substring = true).assertExists()
@@ -102,5 +105,27 @@ class AppTest {
         // into view, so check it is there and has a real size.
         val n = rule.onNodeWithContentDescription("Khuông nhạc: D Dorian, D E F G A B C").fetchSemanticsNode()
         assertTrue(n.size.width > 100 && n.size.height > 50)
+    }
+
+    @Test fun answersLanguageAndSessionLengthAreSavedAndComeBack() {
+        val dir = java.nio.file.Files.createTempDirectory("natto").toFile()
+        val file = java.io.File(dir, "natto.json")
+        val now = java.util.concurrent.Executor { it.run() }
+        val store = StateStore(file, now)
+        rule.setContent { NattoApp(store = store) }
+        rule.onNodeWithText("12 phút").performClick()
+        rule.onNodeWithText("Luyện đọc note").performScrollTo().performClick()
+        rule.onNodeWithText("Khoá Fa").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Mi, E3").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Quay lại").performClick()
+        rule.onNodeWithText("Đang học 1", substring = true).performScrollTo().assertIsDisplayed()   // one card, due later
+        rule.onNodeWithContentDescription("Đổi ngôn ngữ").performClick()
+
+        val again = StateStore(file, now).state.value                 // what the next launch reads
+        assertEquals(Lang.EN, again.language)
+        assertEquals(12, again.minutes)
+        assertEquals(dev.natto.core.Clef.BASS, again.clef)
+        assertEquals(1, again.cards.size)
+        assertTrue(again.cards[0].id.startsWith("note-BASS-"))
     }
 }

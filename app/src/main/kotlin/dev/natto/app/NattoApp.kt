@@ -34,11 +34,14 @@ enum class Tab(val label: S, val icon: Int) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NattoApp(sound: dev.natto.app.audio.Sound = dev.natto.app.audio.SilentSound()) {
-    var lang by rememberSaveable { mutableStateOf(Lang.VI) }
+fun NattoApp(
+    sound: dev.natto.app.audio.Sound = dev.natto.app.audio.SilentSound(),
+    store: StateStore = androidx.compose.runtime.remember { StateStore(null) },
+) {
+    val lang = store.state.value.language
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     NattoTheme {
-        CompositionLocalProvider(LocalLang provides lang, LocalSound provides sound) {
+        CompositionLocalProvider(LocalLang provides lang, LocalSound provides sound, LocalStore provides store) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Ink.paper,
@@ -48,7 +51,7 @@ fun NattoApp(sound: dev.natto.app.audio.Sound = dev.natto.app.audio.SilentSound(
                         actions = {
                             // VI / EN: shows the language you switch TO; the description says what it does.
                             val desc = t(S.LANG_SWITCH)
-                            TextButton(onClick = { lang = if (lang == Lang.VI) Lang.EN else Lang.VI },
+                            TextButton(onClick = { store.update { it.copy(lang = (if (lang == Lang.VI) Lang.EN else Lang.VI).name) } },
                                 modifier = Modifier.semantics { contentDescription = desc }) {
                                 Text(if (lang == Lang.VI) "EN" else "VI", color = Ink.persimmon)
                             }

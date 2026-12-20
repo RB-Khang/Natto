@@ -35,4 +35,13 @@ class ReadingTest {
         assertEquals(1, Reading.score(q, hint = false, answered = true).notes.size)
         assertEquals(StaffNote.Mark.RIGHT, Reading.score(q, hint = false, answered = true).notes[0].mark)
     }
+
+    @Test fun `a keyboard answer is right in any octave, and the card names clef and note`() {
+        val q = ReadingQuestion(Clef.BASS, Pitch.parse("A2"), Pitch.parse("G2"), 1)
+        assertTrue(q.isRightKey(57))     // A3 on the bass keyboard (C3–C4)
+        assertTrue(q.isRightKey(45))
+        assertFalse(q.isRightKey(58))    // A♯
+        assertEquals("note-BASS-A2", q.cardId)
+        assertEquals(48, Reading.keyboardLow(Clef.BASS))
+    }
 }

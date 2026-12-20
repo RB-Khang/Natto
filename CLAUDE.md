@@ -23,7 +23,8 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     chord with the colour note vs its twin, e.g. Dorian IV7 F7 vs Aeolian iv7 Fm7).
   - `Rhythm.kt` - PPQ 48, `Duration` (dots, triplets), `TimeSig`, `Event` (rest, tie), `onsets`,
     `Patterns` (3-3-2 written plain and with ties, push, half-time, waltz, triplets), `gradeTaps`.
-  - `Scheduler.kt` - cards, the review rule (PRODUCT.md), states Mới/Đang học/Vững/Sắp quên, `pick`.
+  - `Scheduler.kt` - cards, the review rule (PRODUCT.md), states Mới/Đang học/Vững/Sắp quên, `pick`,
+    `record` (one answer into a card list, creating the card if new).
   - `Phrase.kt` - `PlayNote`/`Phrase` (beats at a tempo, optional loop), `schedule` (sample-accurate
     events, offs before ons), `Synth` interface, `PhrasePlayer` (splits blocks at events, loops with an
     all-off at the loop point, `done` after the release tail). Tested with a fake synth.
@@ -36,7 +37,8 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     earlier ones in the bar (barline resets), beams for 8ths/16ths within one beat, flags otherwise,
     ledger lines, spacing by note value (+ room for an accidental), barlines.
   - `Reading.kt` - the note-reading drill: ranges (treble C4–A5, bass E2–E4 naturals), `next` (never
-    the same note twice), landmark hint (`Clef.nearestLandmark`), `score` (ghost landmark + the note).
+    the same note twice), landmark hint (`Clef.nearestLandmark`), `score` (ghost landmark + the note),
+    `isRightKey` (keyboard answer by pitch class), `cardId` ("note-TREBLE-E4"), `keyboardLow` (C4 / C3).
   - `Pieces.kt` - the six v1 pieces' catalogue (title, style, tonic + mode, meter, what each unlocks).
 - `:app` (`dev.natto.app`) - portrait, light only.
   - `NattoApp.kt` - top bar (title + VI/EN switch, content description "Đổi ngôn ngữ") and the bottom
@@ -57,8 +59,16 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     flags, beams, ties, ledger lines, chord symbols, labels; marks coloured (CURRENT/COLOUR
     persimmon, RIGHT green, GHOST faint). Glyphs placed by their baseline (`firstBaseline`).
     `contentDescription` describes the staff for TalkBack.
-  - `ReadingUi.kt` - Đọc note (opened from Hôm nay): clef chips, landmark-hint switch, the staff,
-    seven answers (letters + Đô–Rê–Mi), the note played after answering, score, next.
+  - `State.kt` - `NattoState` (language, session minutes, reading clef + hint, scheduler cards;
+    enums kept as names) and `StateStore`: Compose state, saved to `filesDir/natto.json` after every
+    change on one background thread, atomic (tmp + rename); an unreadable file goes to `.bad` and
+    Natto starts fresh. `LocalStore`; `StateStore(null)` = in memory (tests, default).
+  - `Keyboard.kt` - `PianoKeyboard` (C to C, 8 white keys filling the width, letters + Đô–Rê–Mi,
+    black keys on top, each key a TalkBack button "Đô, C4" / "Đô thăng, C♯4"; `KeyMark` right/wrong).
+  - `ReadingUi.kt` - Đọc note (opened from Hôm nay): clef chips, landmark-hint switch (both saved),
+    the staff, the keyboard to answer (any octave counts), the note played at its real height after
+    answering, then keys just play; each answer is a scheduler card (fast = under Skill.NOTE's 2.5 s).
+    Hôm nay's Ôn lại shows how many cards are due and the count per state.
   - `audio/Audio.kt` - `Tsf` (JNI to `cpp/natto_synth.c`: load, noteOn/Off, allOff, render),
     `NativeSynth` (core `Synth`), `Sound` (`nowPlaying`, play/stop/toggle), `SilentSound` (tests),
     `PianoEngine` (copies `assets/sf2/piano.sf2` to filesDir, one render thread + AudioTrack,
@@ -84,12 +94,12 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
 
 ## Build order
 1. ✅ Core theory + scheduler (18 tests).
-2. ✅ App shell (4 Robolectric tests, debug APK ~8 MB): theme, bottom navigation (4 tabs), VI/EN strings. Still to do: state on disk (JSON like Miso: language, session length, scheduler cards).
+2. ✅ App shell: theme, bottom navigation (4 tabs), VI/EN strings, state on disk (0.4.0).
 3. ✅ Staff renderer (layout in core, 7 tests; Bravura drawing in app) + the note-reading drill and
    the staff in Phòng mode. Not yet: tuplet brackets (triplets draw as plain notes), grand staff,
    multi-line wrapping. `StaffSnapshotTest` renders PNGs to `app/build/staff-snapshots/` with
    Robolectric native graphics (no device here): look at them after changing the engraving.
-4. Sound ✅ (piano, PhrasePlayer, Phòng mode playable). Still to do: the on-screen keyboard
-   (one octave + one, keys ≥ 44 dp).
+4. ✅ Sound (piano, PhrasePlayer, Phòng mode playable) and the on-screen keyboard (0.4.0; used in
+   Đọc note; `keyboard-360.png` snapshot).
 5. Screens F-1 … F-8 with real drills (note reading, tap rhythm, arpeggio, modes, ear rounds).
 6. Piece 1 drafted by Claude → owner review; then pieces 2–6.

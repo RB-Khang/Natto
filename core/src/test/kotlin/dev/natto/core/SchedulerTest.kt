@@ -55,4 +55,14 @@ class SchedulerTest {
         val long = new.copy(intervalDays = 150.0, dueDay = today, reviews = 9)
         assertEquals(Scheduler.MAX_DAYS, Scheduler.review(long, true, true, today).intervalDays)
     }
+
+    @Test fun `record creates a new card, then reviews the same one in place`() {
+        val one = Scheduler.record(emptyList(), "note-TREBLE-E4", Skill.NOTE, correct = true, fast = true, today = today)
+        assertEquals(listOf("note-TREBLE-E4"), one.map { it.id })
+        assertEquals(1, one[0].reviews)
+        val two = Scheduler.record(one + new, "note-TREBLE-E4", Skill.NOTE, correct = false, fast = false, today = today + 1)
+        assertEquals(listOf("note-TREBLE-E4", "note:A4"), two.map { it.id })
+        assertEquals(1, two[0].lapses)
+        assertEquals(today + 2, two[0].dueDay)
+    }
 }

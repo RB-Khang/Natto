@@ -75,6 +75,15 @@ class StaffSnapshotTest {
         save("reading.png")
     }
 
+    /** The narrowest common phone, with an answer marked: right (E, both octaves) and a wrong pick (F♯). */
+    @Config(qualifiers = "w360dp-h400dp-xhdpi")
+    @Test fun keyboardNarrow() {
+        rule.setContent { NattoTheme { androidx.compose.material3.Surface(color = Ink.paper) {
+            PianoKeyboard(60, onKey = {}, modifier = Modifier.padding(16.dp), marks = mapOf(64 to KeyMark.RIGHT, 76 to KeyMark.RIGHT, 66 to KeyMark.WRONG))
+        } } }
+        save("keyboard-360.png")
+    }
+
     @Config(qualifiers = "w390dp-h1800dp-xhdpi")
     @Test fun modeRoom() {
         rule.setContent { NattoTheme { androidx.compose.material3.Surface(color = Ink.paper) { ModeRoom(dev.natto.core.Mode.DORIAN, onBack = {}) } } }

@@ -30,9 +30,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.natto.core.Card
+import dev.natto.core.CardState
 import dev.natto.core.Mode
 import dev.natto.core.Pieces
 import dev.natto.core.Scheduler
+import java.time.LocalDate
 
 private val cardShape = RoundedCornerShape(16.dp)
 
@@ -61,7 +64,9 @@ private fun Caption(text: String) = Text(text, style = MaterialTheme.typography.
 fun TodayScreen() {
     var reading by rememberSaveable { mutableStateOf(false) }
     if (reading) { ReadingScreen(onBack = { reading = false }); return }
-    var minutes by rememberSaveable { mutableIntStateOf(8) }
+    val store = LocalStore.current
+    val saved by store.state
+    val minutes = saved.minutes
     val lang = LocalLang.current
     val piece = Pieces.ALL.first()
     Page {
@@ -69,7 +74,7 @@ fun TodayScreen() {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(5, 8, 12).forEach { m ->
                 FilterChip(
-                    selected = minutes == m, onClick = { minutes = m },
+                    selected = minutes == m, onClick = { store.update { it.copy(minutes = m) } },
                     label = { Text("$m ${t(S.MINUTES)}") },
                     modifier = Modifier.heightIn(min = 44.dp),
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Ink.persimmonTint, selectedLabelColor = Ink.persimmonDeep),
@@ -103,7 +108,7 @@ fun TodayScreen() {
                 Text(t(S.REVIEW), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Caption("≤ ${Scheduler.reviewSlots(minutes)}")
             }
-            Text(t(S.NO_REVIEW_YET), style = MaterialTheme.typography.bodyMedium)
+            ReviewSummary(saved.cards)
             Text(t(S.REVIEW_RULE), style = MaterialTheme.typography.bodyMedium, color = Ink.muted)
         }
         Card {
@@ -115,6 +120,19 @@ fun TodayScreen() {
             colors = ButtonDefaults.buttonColors(containerColor = Ink.persimmon),
         ) { Text("${t(S.START)} · $minutes ${t(S.MINUTES)}") }
     }
+}
+
+/** What Ôn lại holds today: how many cards are due (at most the session's slots), and the map states. */
+@Composable
+private fun ReviewSummary(cards: List<Card>) {
+    if (cards.isEmpty()) { Text(t(S.NO_REVIEW_YET), style = MaterialTheme.typography.bodyMedium); return }
+    val lang = LocalLang.current
+    val today = LocalDate.now().toEpochDay()
+    val due = cards.count { it.reviews > 0 && it.dueDay <= today }
+    Text(if (due == 0) t(S.NONE_DUE) else "$due ${t(S.DUE_TODAY)}", style = MaterialTheme.typography.bodyMedium)
+    val counts = cards.groupingBy { Scheduler.state(it, today) }.eachCount()
+    Caption(CardState.entries.filter { (counts[it] ?: 0) > 0 }
+        .joinToString("  ·  ") { "${if (lang == Lang.VI) it.vi else it.en} ${counts[it]}" })
 }
 
 // ─── Bài nhạc ───────────────────────────────────────────────────────────────────

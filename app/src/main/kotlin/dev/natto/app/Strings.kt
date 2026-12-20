@@ -32,6 +32,8 @@ enum class S(val vi: String, val en: String) {
         "Cards about to fade come first. Right and fast: you'll see it much later. Wrong: tomorrow, in another key."),
     EAR_ROUND("Vòng luyện tai", "Ear round"),
     NO_REVIEW_YET("Chưa có thẻ nào cần ôn.", "Nothing to review yet."),
+    DUE_TODAY("cần ôn hôm nay", "due today"),
+    NONE_DUE("Hôm nay không có thẻ nào đến hạn.", "Nothing is due today."),
 
     MODES_TITLE("Bảng màu mode", "Mode colours"),
     MODES_LEAD("Từ sáng đến tối, mỗi bậc chỉ hạ đúng một nốt.", "Bright to dark: each step lowers exactly one note."),
@@ -60,7 +62,8 @@ enum class S(val vi: String, val en: String) {
     LOCRIAN_LATER("Locrian để sau trong bản đầu: chủ âm là hợp âm giảm nên hiếm khi làm 'nhà'.", "Locrian comes later: its tonic chord is half-diminished, so it rarely feels like home."),
     READ_TITLE("Đọc note", "Read notes"),
     READ_OPEN("Luyện đọc note", "Practise reading notes"),
-    READ_LEAD("Đọc trên khuông, chọn tên nốt. Gợi ý: tìm từ nốt mốc gần nhất.", "Read it on the staff, pick its name. Hint: count from the nearest landmark."),
+    READ_LEAD("Đọc trên khuông, bấm phím đúng. Gợi ý: tìm từ nốt mốc gần nhất.", "Read it on the staff, press the right key. Hint: count from the nearest landmark."),
+    READ_KEYS_PLAY("Bấm phím để nghe thử", "Press keys to try them"),
     TREBLE("Khoá Sol", "Treble clef"),
     BASS("Khoá Fa", "Bass clef"),
     HINT("Gợi ý nốt mốc", "Landmark hint"),

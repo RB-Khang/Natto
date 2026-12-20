@@ -50,6 +50,16 @@ object Scheduler {
         return card.copy(intervalDays = next, dueDay = today + Math.round(next).coerceAtLeast(1), reviews = card.reviews + 1)
     }
 
+    /**
+     * Records one answer in a card list: the card with [id] is reviewed (created first if it is new),
+     * the others are kept in order. This is what the drills call; the app saves the list.
+     */
+    fun record(cards: List<Card>, id: String, skill: Skill, correct: Boolean, fast: Boolean, today: Long): List<Card> {
+        val old = cards.firstOrNull { it.id == id }
+        val next = review(old ?: Card(id, skill), correct, fast, today)
+        return if (old == null) cards + next else cards.map { if (it.id == id) next else it }
+    }
+
     /** `fast` from a measured answer time against the skill's target. */
     fun isFast(skill: Skill, answerMs: Int): Boolean = skill.targetMs <= 0 || answerMs <= skill.targetMs
 
