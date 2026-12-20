@@ -101,7 +101,9 @@ private fun BigCard(text: String, sub: String?) {
 private fun Choices(item: ChoiceItem, result: Boolean?, onAnswer: (Boolean) -> Unit) {
     var picked by remember(item) { mutableStateOf<Int?>(null) }
     Text(t(S.WHAT_IS_IT), style = MaterialTheme.typography.titleMedium)
-    val perRow = if (item.options.size > 4) 4 else item.options.size
+    val lang = LocalLang.current
+    val longest = item.options.maxOf { (if (lang == Lang.VI) it.vi else it.en).length }
+    val perRow = when { longest > 9 -> 2; item.options.size > 4 -> 4; else -> item.options.size }
     item.options.indices.chunked(perRow).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { i ->

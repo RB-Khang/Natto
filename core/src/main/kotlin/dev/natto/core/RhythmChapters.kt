@@ -199,7 +199,10 @@ object Melodies {
 
 /** The whole Đọc course in order, as chapter ids: notes, then rhythm, then melodies (pitch + rhythm). */
 object Course {
-    val ORDER: List<String> = ReadingChapter.entries.filter { !it.melody }.map { it.name } +
+    /** Reading drills only v2 lessons open (1.7, 4.3): not in the old Đọc list. */
+    val V2_ONLY = setOf(ReadingChapter.ACCIDENTALS, ReadingChapter.KEY_READING)
+
+    val ORDER: List<String> = ReadingChapter.entries.filter { !it.melody && it !in V2_ONLY }.map { it.name } +
         RhythmChapter.entries.map { it.name } + ReadingChapter.entries.filter { it.melody }.map { it.name }
 
     fun number(id: String): Int = ORDER.indexOf(id) + 1

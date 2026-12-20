@@ -3,6 +3,7 @@ package dev.natto.app
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -305,5 +306,23 @@ class AppTest {
         rule.onNodeWithText("Tra cứu").performClick()
         rule.onNodeWithText("Modes").performClick()
         rule.onNodeWithText("Lydian").assertIsDisplayed()
+    }
+
+    @Test fun aChoiceDrillCountsAnAnswerAndExplainsIt() {
+        host() { ChapterHost("NAME_DEGREE", onBack = {}, onNext = {}) }
+        rule.onNodeWithText("Bài 4.2").assertIsDisplayed()
+        rule.onNodeWithText("1").performScrollTo().performClick()
+        rule.onNodeWithText("1/12 câu", substring = true).assertExists()
+        rule.onAllNodesWithText("là bậc", substring = true).assertCountEquals(2)
+    }
+
+    @Test fun aKeysDrillChecksTheChordPressed() {
+        val sound = SilentSound()
+        host(sound) { ChapterHost("FIND_NUMERAL", onBack = {}, onNext = {}) }
+        rule.onNodeWithText("Bấm hợp âm của số La Mã", substring = true).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Đô, C4").performScrollTo().performClick()
+        rule.onNodeWithText("Kiểm tra").performScrollTo().performClick()
+        rule.onNodeWithText("1/10 câu", substring = true).assertExists()
+        rule.onNodeWithText("Gam:", substring = true).performScrollTo().assertIsDisplayed()
     }
 }

@@ -155,6 +155,23 @@ class StaffSnapshotTest {
         save("v2-lesson-1-7.png")
     }
 
+    /** One snapshot per v2 drill (random item; look at them after changing a drill). */
+    @Config(qualifiers = "w390dp-h1300dp-xhdpi")
+    @Test fun drills() {
+        val now = androidx.compose.runtime.mutableStateOf(dev.natto.core.Drill.entries.first())
+        rule.setContent { Screen { androidx.compose.runtime.key(now.value) { ChapterHost(now.value.name, onBack = {}, onNext = {}) } } }
+        dev.natto.core.Drill.entries.forEach { d ->
+            now.value = d; rule.waitForIdle()
+            save("drill-${d.name.lowercase()}.png")
+        }
+    }
+
+    @Config(qualifiers = "w390dp-h1300dp-xhdpi")
+    @Test fun keyReading() { rule.setContent { Screen { ChapterHost("KEY_READING", onBack = {}, onNext = {}) } }; save("drill-key_reading.png") }
+
+    @Config(qualifiers = "w390dp-h1300dp-xhdpi")
+    @Test fun accidentals() { rule.setContent { Screen { ChapterHost("ACCIDENTALS", onBack = {}, onNext = {}) } }; save("drill-accidentals.png") }
+
     @Config(qualifiers = "w390dp-h1100dp-xhdpi")
     @Test fun ladder() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder.png") }
 

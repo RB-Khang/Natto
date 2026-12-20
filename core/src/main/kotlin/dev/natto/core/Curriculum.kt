@@ -28,13 +28,13 @@ object Curriculum {
         "KEY_NAMES", "ACCIDENTALS", "INTERVALS_STAFF", "CHORD_READ", "NAME_KEY", "CHORD_FOR_MELODY",
         "INVERSIONS", "NAME_DEGREE", "MODE_FROM_HOME", "NAME_MODE", "MODE_FOR_CHORD", "FIND_SCALE", "KEY_READING",
         "KEY_MELODY", "FIND_NUMERAL", "PROG_PLAY", "LEAD_SHEET", "EAR_CADENCE", "MAJOR_MINOR", "NEAREST_VOICING",
-    ) - Drill.entries.map { it.name }.toSet() - Course.ORDER.toSet()
+    ) - Drill.entries.map { it.name }.toSet() - Course.V2_ONLY.map { it.name }.toSet()
 
     /** Drills several lessons practise on purpose (minor items in 4.5 and 5.7, ii–V–I in 5.6). */
     val SHARED: Set<String> = setOf("FIND_SCALE", "FIND_NUMERAL", "PROG_PLAY")
 
     /** Every chapter id that exists today (the practice a lesson can open now). */
-    val BUILT: Set<String> = (Course.ORDER + ChordCourse.ORDER + EarCourse.ORDER + MODE_NEW.keys + Drill.entries.map { it.name }).toSet()
+    val BUILT: Set<String> = (Course.ORDER + Course.V2_ONLY.map { it.name } + ChordCourse.ORDER + EarCourse.ORDER + MODE_NEW.keys + Drill.entries.map { it.name }).toSet()
 
     /** Every built chapter in lesson order (Luyện lists them so). */
     val PRACTICE_ORDER: List<String> = LESSONS.flatMap { it.practice }.distinct().filter { it in BUILT }
