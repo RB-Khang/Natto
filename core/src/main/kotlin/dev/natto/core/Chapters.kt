@@ -28,10 +28,10 @@ data class GoalProgress(val goal: Goal, val answered: Int, val right: Int, val a
 
 /**
  * The Đọc chapters, in order: landmarks first, then the treble clef widening, the bass clef, then
- * short groups of notes read left to right (the step from single notes to melodies). Rhythm and
- * whole melodies come next as their own chapters.
+ * short groups of notes read left to right (the step from single notes to melodies), and last
+ * two-bar melodies with rhythm. [Course] puts the rhythm chapters before the melodies.
  */
-enum class ReadingChapter(val clef: Clef, val notes: List<String>, val chunk: Int, val goal: Goal) {
+enum class ReadingChapter(val clef: Clef, val notes: List<String>, val chunk: Int, val goal: Goal, val melody: Boolean = false) {
     TREBLE_LANDMARKS(Clef.TREBLE, listOf("C4", "G4", "C5"), 1, Goal(10, avgMs = 3000)),
     TREBLE_LOW(Clef.TREBLE, range("C4", "G4"), 1, Goal(20, avgMs = 2500)),
     TREBLE_OCTAVE(Clef.TREBLE, range("C4", "C5"), 1, Goal(20, avgMs = 2500)),
@@ -39,10 +39,12 @@ enum class ReadingChapter(val clef: Clef, val notes: List<String>, val chunk: In
     BASS_LANDMARKS(Clef.BASS, listOf("F3", "C3", "C4"), 1, Goal(10, avgMs = 3000)),
     BASS(Clef.BASS, range("E2", "E4"), 1, Goal(20, avgMs = 2500)),
     TREBLE_GROUPS(Clef.TREBLE, range("C4", "C5"), 4, Goal(32, avgMs = 2000)),
-    BASS_GROUPS(Clef.BASS, range("G2", "G3"), 4, Goal(32, avgMs = 2000));
+    BASS_GROUPS(Clef.BASS, range("G2", "G3"), 4, Goal(32, avgMs = 2000)),
+    /** Câu giai điệu: two bars with rhythm (see [Melodies]); they come after the rhythm chapters in [Course]. */
+    TREBLE_MELODY(Clef.TREBLE, range("C4", "C5"), 0, Goal(32, avgMs = 2000), melody = true),
+    BASS_MELODY(Clef.BASS, range("G2", "G3"), 0, Goal(32, avgMs = 2000), melody = true);
 
     val pitches: List<Pitch> get() = notes.map { Pitch.parse(it) }
-    val number: Int get() = ordinal + 1
 }
 
 /** The naturals from [from] to [to] ("C4".."G4" → C4 D4 E4 F4 G4). Top level: enum entries can't call their companion. */

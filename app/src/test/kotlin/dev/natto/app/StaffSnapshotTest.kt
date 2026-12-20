@@ -87,6 +87,15 @@ class StaffSnapshotTest {
     @Config(qualifiers = "w390dp-h900dp-xhdpi")
     @Test fun groups() { rule.setContent { Screen { ChapterScreen(dev.natto.core.ReadingChapter.TREBLE_GROUPS, onBack = {}, onNext = {}) } }; save("read-groups.png") }
 
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    @Test fun tap() { rule.setContent { Screen { TapScreen(dev.natto.core.RhythmChapter.TAP_DOTS_TIES, onBack = {}, onNext = {}) } }; save("rhythm-tap.png") }
+
+    @Config(qualifiers = "w390dp-h900dp-xhdpi")
+    @Test fun values() { rule.setContent { Screen { ValuesScreen(onBack = {}, onNext = {}) } }; save("rhythm-values.png") }
+
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    @Test fun melody() { rule.setContent { Screen { ChapterScreen(dev.natto.core.ReadingChapter.TREBLE_MELODY, onBack = {}, onNext = {}) } }; save("read-melody.png") }
+
     @Config(qualifiers = "w390dp-h1100dp-xhdpi")
     @Test fun ladder() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder.png") }
 

@@ -28,7 +28,14 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Chapters.kt` - `ReadingChapter` (8: landmarks treble, C4–G4, C4–C5, C4–A5, landmarks bass,
     E2–E4, groups of 4 treble/bass) with a `Goal` (rolling window, accuracy, avg ms), `GoalProgress`,
     `Chapters.nextNote` (weighted by misses, never the previous note), `nextGroup` (made-up figures:
-    steps and small skips in range), `updateMisses`.
+    steps and small skips in range), `updateMisses`. Also TREBLE_/BASS_MELODY (`melody = true`).
+  - `RhythmChapters.kt` - `RhythmChapter` (VALUES quiz, then 5 tapping chapters, each adding one
+    thing: long notes → eighths → rests → dots/ties → 3/4; bars built from beat-sized cells),
+    `Rhythms` (value questions + beat choices, `nextBar`, `metronome` with count-in (C7/G6 piano
+    clicks), `barPhrase` = the bar as written), `gradeTapsWithLatency` (median offset of the taps,
+    clamped −60..300 ms, taken out before grading: phone output delay is not a mistake), `Melodies`
+    (two made-up bars, quarters/halves/eighth pairs, steps and small skips; `phrase` plays it back),
+    `Course.ORDER` (16 chapter ids: notes, rhythm, melodies; `number`, `next`).
   - `Phrase.kt` - `PlayNote`/`Phrase` (beats at a tempo, optional loop), `schedule` (sample-accurate
     events, offs before ons), `Synth` interface, `PhrasePlayer` (splits blocks at events, loops with an
     all-off at the loop point, `done` after the release tail). Tested with a fake synth.
@@ -84,10 +91,14 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Keyboard.kt` - `PianoKeyboard` (C to C, 8 white keys filling the width, letters + Đô–Rê–Mi,
     black keys on top, each key a TalkBack button "Đô, C4" / "Đô thăng, C♯4"; `KeyMark` right / wrong /
     LIT / GHOST, `KeyDot` accent / dashed outline / ink dot, `labels` off for F-4's circles).
-  - `ReadingUi.kt` - Đọc tab: `ReadingHome` (chapters, done ticked, the next one outlined) and
-    `ChapterScreen` (goal bar, hint switch, staff, keyboard; single notes auto-advance when right, a
-    mistake waits for Nốt tiếp; groups read left to right, the real note tapped after each key;
-    done = saved once the goal is met, then "Sang chương tiếp").
+  - `ReadingUi.kt` - Đọc tab: `ReadingHome` (the 16 chapters of `Course` in three sections, done
+    ticked, the next outlined), `ChapterFrame` (header, `GoalBar`, saves done once the goal is met,
+    "Sang chương tiếp"), `ChapterScreen` (single notes auto-advance when right, a mistake waits for
+    Nốt tiếp; groups and melodies read left to right, the real note tapped after each key; a melody
+    is played back in time once read).
+  - `RhythmUi.kt` - `ValuesScreen` (a note/rest → 4 3 2 1½ 1 ½ beats, its name after answering) and
+    `TapScreen` (bar on the middle line, Start → metronome count-in + bar at 72 BPM, beat dots, a tap
+    pad timed by the touch event's uptime, graded per hit on the staff, Nghe đúng nhịp, Gõ lại, Ô tiếp).
   - `audio/Audio.kt` - `Tsf` (JNI to `cpp/natto_synth.c`: load, noteOn/Off, allOff, render),
     `NativeSynth` (core `Synth`), `Sound` (`nowPlaying`, play/stop/toggle, `tap` = one key over
     whatever plays, a vamp keeps looping), `SilentSound` (tests; records `played` and `taps`),
@@ -117,8 +128,9 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
 ## Build order (refocus 2026-12-20)
 1. ✅ Core theory, staff engraving (Bravura), piano sound, on-screen keyboard, state on disk.
 2. ✅ Đọc chapters 1–8 with finish lines (0.6.0). Snapshots: `read-home.png`, `read-groups.png`.
-3. Rhythm: note values, beats and time signatures, tapping (`Rhythm.gradeTaps` exists); then whole
-   made-up melodies (pitch + rhythm). Not yet: tuplet brackets, grand staff, line wrapping.
+3. ✅ Rhythm chapters (values, tapping ×5) and melody chapters (0.7.0). Snapshots: `rhythm-tap.png`,
+   `rhythm-values.png`, `read-melody.png`. Tap grading not yet tried on a phone. Not yet: tempo
+   choice, tuplet brackets, grand staff, line wrapping.
 4. Hợp âm chapters: intervals → triads/7ths → find the chord on the keyboard → arpeggio (reuse F-4).
 5. Luyện tai = sight-singing (see → hear, hear → find on the staff).
 6. Modes: ✅ ladder (F-6), Mode mới (F-5), Phòng mode (F-7); later "other scales exist" page.

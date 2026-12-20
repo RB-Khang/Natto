@@ -42,7 +42,7 @@ class AppTest {
     @Test fun switchesToEnglish() {
         rule.setContent { NattoApp() }
         rule.onNodeWithContentDescription("Đổi ngôn ngữ").performClick()
-        rule.onNodeWithText("Reading music, from single notes", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Reading music: notes, rhythm", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Modes").performClick()
         rule.onNodeWithText("Seven colours on the same C", substring = true).assertIsDisplayed()
     }
@@ -76,8 +76,8 @@ class AppTest {
 
     @Test fun opensOnReadWithTheChapters() {
         rule.setContent { NattoApp() }
-        rule.onNodeWithText("Đọc nhạc, từ nốt rời tới cụm nốt", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("Đã xong 0/8 chương").assertIsDisplayed()
+        rule.onNodeWithText("Đọc nhạc: nốt, nhịp phách", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Đã xong 0/16 chương").assertIsDisplayed()
         rule.onNodeWithText("Nốt mốc · Khoá Sol").assertIsDisplayed()
         rule.onNodeWithText("Cụm 4 nốt · Khoá Fa").performScrollTo().assertIsDisplayed()
     }
@@ -92,13 +92,13 @@ class AppTest {
         assertEquals(listOf("read"), sound.played)
         rule.onNodeWithText("1/10 nốt", substring = true).performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Quay lại").performClick()
-        rule.onNodeWithText("Đã xong 0/8 chương").assertIsDisplayed()
+        rule.onNodeWithText("Đã xong 0/16 chương").assertIsDisplayed()
     }
 
     @Test fun aDoneChapterIsTickedAndLeadsToTheNext() {
         val store = StateStore(null).apply { update { it.copy(chaptersDone = setOf("TREBLE_LANDMARKS")) } }
         rule.setContent { NattoApp(store = store) }
-        rule.onNodeWithText("Đã xong 1/8 chương").assertIsDisplayed()
+        rule.onNodeWithText("Đã xong 1/16 chương").assertIsDisplayed()
         rule.onNodeWithText("Nốt mốc · Khoá Sol").performClick()
         rule.onNodeWithText("Xong chương này.").assertIsDisplayed()
         rule.onNodeWithText("Sang chương tiếp").performScrollTo().performClick()
@@ -170,5 +170,44 @@ class AppTest {
         val again = StateStore(file, now).state.value                 // what the next launch reads
         assertEquals(Lang.EN, again.language)
         assertEquals(store.state.value, again)
+    }
+
+    @Test fun noteValuesAreAnsweredInBeats() {
+        rule.setContent { NattoApp() }
+        rule.onNodeWithText("Nhịp phách").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Trường độ: nốt và dấu lặng").performScrollTo().performClick()
+        rule.onNodeWithText("Chương 9").assertIsDisplayed()
+        rule.onNodeWithText("Mấy phách?").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("½").performScrollTo().performClick()
+        rule.onNodeWithText("1/12 câu", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(" = ", substring = true).performScrollTo().assertIsDisplayed()       // "Nốt … = N phách"
+    }
+
+    @Test fun tappingStartsTheCountInThenGradesTheBar() {
+        val sound = SilentSound()
+        rule.setContent { NattoApp(sound) }
+        rule.onNodeWithText("Gõ nhịp: nốt tròn, trắng, đen").performScrollTo().performClick()
+        rule.onNodeWithText("Bắt đầu").performScrollTo().performClick()
+        assertEquals("metronome", sound.played.last())
+        rule.onNodeWithText("Gõ").assertExists()
+        rule.mainClock.advanceTimeBy(9_000)                      // count-in + bar at 72 BPM, no taps
+        rule.onNodeWithText("0/", substring = true).performScrollTo().assertIsDisplayed()   // every hit missed
+        rule.onNodeWithText("1/6 ô nhịp", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Nghe đúng nhịp").performScrollTo().performClick()
+        assertEquals("bar-heard", sound.played.last())
+        rule.onNodeWithText("Ô tiếp").performScrollTo().performClick()
+        rule.onNodeWithText("Bắt đầu").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun aMelodyIsReadThenPlayedBackInTime() {
+        val sound = SilentSound()
+        rule.setContent { NattoApp(sound) }
+        rule.onNodeWithText("Câu giai điệu · Khoá Sol").performScrollTo().performClick()
+        rule.onNodeWithText("Đọc từ trái sang: nốt 1/", substring = true).performScrollTo().assertIsDisplayed()
+        var guard = 0
+        while (rule.onAllNodesWithText("Đọc từ trái sang", substring = true).fetchSemanticsNodes().isNotEmpty() && guard++ < 20)
+            rule.onNodeWithContentDescription("Đô, C4").performScrollTo().performClick()
+        assertEquals("melody", sound.played.last())               // played back once read
+        rule.onNodeWithText("Câu tiếp").performScrollTo().assertIsDisplayed()
     }
 }

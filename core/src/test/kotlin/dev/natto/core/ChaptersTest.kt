@@ -25,7 +25,6 @@ class ChaptersTest {
         assertEquals(13, ReadingChapter.TREBLE_HIGH.notes.size)           // C4..A5
         assertEquals(Clef.BASS, ReadingChapter.BASS.clef)
         assertEquals(4, ReadingChapter.TREBLE_GROUPS.chunk)
-        assertEquals(1, ReadingChapter.TREBLE_LANDMARKS.number)
     }
 
     @Test fun `missed notes come up more, and never twice in a row`() {
