@@ -44,6 +44,62 @@ fun voicing(rootPc: Int, q: Quality, t: Tension? = null): List<Int> {
     return listOf(bass, seventh) + upper
 }
 
+/**
+ * How the chord is laid out. TOP: the voicing above (tension on top, easiest). UPPER: same left
+ * hand, the right-hand notes (3rd, 5th, 7th, tension) in close position from a random rotation, so
+ * the tension may sit inside the chord. INVERSION: the whole 7th chord in close position with its
+ * 1st/2nd/3rd inversion in the bass (no separate root): the four inversions of chapter 1.
+ */
+enum class VoicingStyle { TOP, UPPER, INVERSION }
+
+/** How it is played: struck together, rolled (a quick strum), broken upwards, or comped (Charleston: on 1 and the "and" of 2). */
+enum class Texture { BLOCK, ROLLED, BROKEN, COMP }
+
+/** The chord's keys for a style; [rotation] picks the inversion / where the right hand starts. */
+fun voiced(rootPc: Int, q: Quality, t: Tension?, style: VoicingStyle, rotation: Int): List<Int> = when (style) {
+    VoicingStyle.TOP -> voicing(rootPc, q, t)
+    VoicingStyle.INVERSION -> {
+        val pcs = q.intervals.map { Math.floorMod(rootPc + it, 12) }
+        val r = Math.floorMod(rotation, pcs.size)
+        closeFrom(pcs.drop(r) + pcs.take(r), 48)                  // bass from C3 up
+    }
+    VoicingStyle.UPPER -> {
+        val bass = 36 + Math.floorMod(rootPc, 12)
+        val pcs = buildList {
+            add(rootPc + q.intervals[1]); if (t != Tension.THIRTEEN && t != Tension.FLAT_THIRTEEN) add(rootPc + q.intervals[2])
+            add(rootPc + q.intervals[3]); t?.let { add(rootPc + it.semis) }
+        }.map { Math.floorMod(it, 12) }
+        val r = Math.floorMod(rotation, pcs.size)
+        listOf(bass) + closeFrom(pcs.drop(r) + pcs.take(r), 55)  // right hand from G3 up
+    }
+}
+
+/** Stack pitch classes upwards in close position, the first at or above [from]. */
+private fun closeFrom(pcs: List<Int>, from: Int): List<Int> {
+    val out = mutableListOf<Int>()
+    pcs.forEach { pc ->
+        var k = (out.lastOrNull() ?: (from - 1)) + 1
+        while (Math.floorMod(k, 12) != pc) k++
+        out += k
+    }
+    return out
+}
+
+/** The notes of one chord played with a texture, from [at] for [beats]. */
+fun textured(keys: List<Int>, texture: Texture, at: Double, beats: Double): List<PlayNote> {
+    fun vel(k: Int) = if (k < 48) 78 else 84
+    return when (texture) {
+        Texture.BLOCK -> keys.map { PlayNote(it, at, beats, vel(it)) }
+        Texture.ROLLED -> keys.mapIndexed { i, k -> PlayNote(k, at + i * 0.06, beats - i * 0.06, vel(k)) }
+        Texture.BROKEN -> keys.mapIndexed { i, k -> PlayNote(k, at + i * 0.3, (beats - i * 0.3).coerceAtLeast(0.6), vel(k)) }
+        Texture.COMP -> {
+            val bass = keys.filter { it < 48 }; val hands = keys.filter { it >= 48 }.ifEmpty { keys }
+            bass.map { PlayNote(it, at, beats, 76) } + hands.map { PlayNote(it, at, 1.1, 82) } +
+                hands.map { PlayNote(it, at + 1.5, (beats - 1.5).coerceAtLeast(0.5), 78) }
+        }
+    }
+}
+
 /** The kinds of question: name what is heard, pick A or B (which one has the tension), or say smooth/pull. */
 enum class EarKind { NAME, AB, SMOOTH_OR_PULL }
 
@@ -73,6 +129,9 @@ data class EarQuestion(
     val options: List<String>,
     val answer: Int,
     val tensionFirst: Boolean = false,
+    val style: VoicingStyle = VoicingStyle.TOP,
+    val rotation: Int = 0,
+    val texture: Texture = Texture.BLOCK,
 ) {
     val inTwoFive: Boolean get() = chapter == EarChapter.EAR_SMOOTH_PULL || chapter == EarChapter.EAR_NAME_DOMINANT
     /** The key of the ii–V–I (the dominant is its V). */
@@ -91,7 +150,18 @@ object Ear {
         }
     }
 
-    private fun make(ch: EarChapter, r: Random): EarQuestion {
+    /** Each chapter's playing: chapter 1 hears all four inversions; A/B mixes tension-on-top with inner positions; ii–V–I keeps the tension on top (it has to resolve) and varies only the touch. */
+    private fun dress(q: EarQuestion, r: Random): EarQuestion = when (q.chapter.kind) {
+        EarKind.NAME -> if (q.chapter == EarChapter.EAR_SEVENTHS)
+            q.copy(style = VoicingStyle.INVERSION, rotation = r.nextInt(4), texture = listOf(Texture.BLOCK, Texture.ROLLED, Texture.BROKEN)[r.nextInt(3)])
+            else q.copy(texture = listOf(Texture.BLOCK, Texture.ROLLED, Texture.COMP)[r.nextInt(3)])
+        EarKind.AB -> q.copy(style = if (r.nextBoolean()) VoicingStyle.TOP else VoicingStyle.UPPER, rotation = r.nextInt(4), texture = Texture.entries[r.nextInt(4)])
+        EarKind.SMOOTH_OR_PULL -> q.copy(texture = listOf(Texture.BLOCK, Texture.ROLLED, Texture.COMP)[r.nextInt(3)])
+    }
+
+    private fun make(ch: EarChapter, r: Random): EarQuestion = dress(makeBare(ch, r), r)
+
+    private fun makeBare(ch: EarChapter, r: Random): EarQuestion {
         val root = r.nextInt(12)
         fun ab(q: Quality, t: Tension): EarQuestion {
             val first = r.nextBoolean()
@@ -114,26 +184,28 @@ object Ear {
         }
     }
 
-    /** A chord struck and held, then its top note alone (so the ear finds the colour). */
-    fun chordPhrase(keys: List<Int>, at: Double = 0.0, beats: Double = 3.0): List<PlayNote> =
-        keys.map { PlayNote(it, at, beats, if (it < 48) 78 else 84) }
+    /** A chord struck and held. */
+    fun chordPhrase(keys: List<Int>, at: Double = 0.0, beats: Double = 3.0): List<PlayNote> = textured(keys, Texture.BLOCK, at, beats)
 
-    /** What the question plays. A/B: A, a gap, B. ii–V–I: one bar each, the tension resolving into I. */
+    /** The question's chord as played in it (with or without its tension). */
+    fun keys(q: EarQuestion, withTension: Boolean = true): List<Int> =
+        voiced(q.rootPc, q.quality, if (withTension) q.tension else null, q.style, q.rotation)
+
+    /** What the question plays. A/B: A, a gap, B (same voicing and touch, only the tension differs). ii–V–I: one bar each. */
     fun phrase(q: EarQuestion): Phrase = when {
         q.chapter.kind == EarKind.AB -> {
-            val plain = voicing(q.rootPc, q.quality); val coloured = voicing(q.rootPc, q.quality, q.tension)
+            val plain = keys(q, false); val coloured = keys(q, true)
             val (a, b) = if (q.tensionFirst) coloured to plain else plain to coloured
-            Phrase(chordPhrase(a, 0.0, 2.6) + chordPhrase(b, 3.5, 2.6), 84.0)
+            Phrase(textured(a, q.texture, 0.0, 3.0) + textured(b, q.texture, 4.0, 3.0), 84.0)
         }
         q.inTwoFive -> twoFiveOne(q)
-        else -> Phrase(voicing(q.rootPc, q.quality).let { v ->
-            v.mapIndexed { i, k -> PlayNote(k, i * 0.35, 3.0 - i * 0.35, 82) } + chordPhrase(v, 2.2, 2.4)
-        }, 92.0)
+        else -> Phrase(textured(keys(q), q.texture, 0.0, 3.2), 84.0)
     }
 
-    /** Just one side of an A/B, or the chord with/without its tension, for replay and comparison. */
-    fun single(q: EarQuestion, withTension: Boolean): Phrase =
-        Phrase(chordPhrase(voicing(q.rootPc, q.quality, if (withTension) q.tension else null)), 84.0)
+    /** One side for replay and comparison, as played in the question; [clear] = block with the tension on top (the easy way to hear it). */
+    fun single(q: EarQuestion, withTension: Boolean, clear: Boolean = false): Phrase = Phrase(
+        if (clear) textured(voicing(q.rootPc, q.quality, if (withTension) q.tension else null), Texture.BLOCK, 0.0, 3.0)
+        else textured(keys(q, withTension), q.texture, 0.0, 3.0), 84.0)
 
     /**
      * ii–V–I with the tension on top of V resolving down by step into I: 9 → 5, 13 → 3 (held),
@@ -148,7 +220,7 @@ object Ear {
             Tension.NINE -> 2; Tension.THIRTEEN -> 0; Tension.FLAT_NINE -> 1; Tension.SHARP_NINE -> 1; Tension.FLAT_THIRTEEN -> 1; else -> 0
         }
         val i = voicing(key, Quality.MAJ7).filter { it < target } + target
-        return Phrase(chordPhrase(ii, 0.0, 3.6) + chordPhrase(v, 4.0, 3.6) + chordPhrase(i, 8.0, 4.0), 76.0)
+        return Phrase(textured(ii, q.texture, 0.0, 3.6) + textured(v, q.texture, 4.0, 3.6) + textured(i, q.texture, 8.0, 4.0), 76.0)
     }
 }
 

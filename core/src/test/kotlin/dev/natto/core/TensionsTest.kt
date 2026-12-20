@@ -44,10 +44,10 @@ class TensionsTest {
     }
 
     @Test fun `A-B plays the tension in the right half, ii-V-I resolves the top voice down`() {
-        val q = EarQuestion(EarChapter.EAR_NINTH, 0, Quality.MAJ7, Tension.NINE, listOf("A", "B"), 1, tensionFirst = false)
+        val q = EarQuestion(EarChapter.EAR_NINTH, 0, Quality.MAJ7, Tension.NINE, listOf("A", "B"), 1, tensionFirst = false, style = VoicingStyle.UPPER, rotation = 2, texture = Texture.BROKEN)
         val notes = Ear.phrase(q).notes
-        assertFalse(notes.filter { it.start < 3.0 }.any { Math.floorMod(it.midi, 12) == 2 })     // A: plain
-        assertTrue(notes.filter { it.start >= 3.0 }.any { Math.floorMod(it.midi, 12) == 2 })     // B: the 9
+        assertFalse(notes.filter { it.start < 4.0 }.any { Math.floorMod(it.midi, 12) == 2 })     // A: plain
+        assertTrue(notes.filter { it.start >= 4.0 }.any { Math.floorMod(it.midi, 12) == 2 })     // B: the 9
         val alt = EarQuestion(EarChapter.EAR_SMOOTH_PULL, 7, Quality.DOM7, Tension.FLAT_NINE, listOf("s", "p"), 1)   // G7(♭9) → C
         val p = Ear.phrase(alt).notes
         val vTop = p.filter { it.start == 4.0 }.maxOf { it.midi }
@@ -61,5 +61,29 @@ class TensionsTest {
     @Test fun `the ear course has its own ids`() {
         assertEquals(7, EarCourse.ORDER.size)
         assertTrue(EarCourse.ORDER.none { it in Course.ORDER || it in ChordCourse.ORDER })
+    }
+
+    @Test fun `inversions put another chord tone in the bass, upper rotations move the tension inside`() {
+        val inv = (0..3).map { voiced(0, Quality.MAJ7, null, VoicingStyle.INVERSION, it) }
+        assertEquals(listOf(0, 4, 7, 11), inv.map { Math.floorMod(it.first(), 12) })            // C E G B in the bass
+        inv.forEach { v -> assertEquals(setOf(0, 4, 7, 11), v.map { Math.floorMod(it, 12) }.toSet()); assertTrue(v.zipWithNext().all { (a, b) -> b - a in 1..11 }) }
+        val tops = (0..3).map { voiced(0, Quality.DOM7, Tension.NINE, VoicingStyle.UPPER, it).last() % 12 }.toSet()
+        assertTrue(tops.size > 1)                                // the 9 is not always on top
+        (0..3).forEach { r ->
+            val v = voiced(0, Quality.DOM7, Tension.NINE, VoicingStyle.UPPER, r)
+            assertEquals(36, v.first()); assertTrue(2 in v.map { Math.floorMod(it, 12) })
+        }
+    }
+
+    @Test fun `textures keep every note and change only the timing`() {
+        val keys = voicing(0, Quality.MAJ7, Tension.NINE)
+        Texture.entries.forEach { t -> assertEquals(keys.toSet(), textured(keys, t, 0.0, 3.0).map { it.midi }.toSet()) }
+        assertEquals(1, textured(keys, Texture.BLOCK, 0.0, 3.0).map { it.start }.toSet().size)
+        assertEquals(keys.size, textured(keys, Texture.ROLLED, 0.0, 3.0).map { it.start }.toSet().size)
+        assertTrue(textured(keys, Texture.COMP, 0.0, 3.0).any { it.start == 1.5 })
+        val r = Random(9)
+        val seventhsQs = (1..100).map { Ear.next(EarChapter.EAR_SEVENTHS, null, r) }
+        assertTrue(seventhsQs.all { it.style == VoicingStyle.INVERSION } && seventhsQs.map { it.rotation }.toSet().size == 4)
+        assertTrue((1..100).map { Ear.next(EarChapter.EAR_SMOOTH_PULL, null, r) }.all { it.style == VoicingStyle.TOP })
     }
 }

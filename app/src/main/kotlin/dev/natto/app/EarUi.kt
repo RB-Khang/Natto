@@ -34,7 +34,8 @@ import dev.natto.core.GoalProgress
 import dev.natto.core.Pitch
 import dev.natto.core.Tension
 import dev.natto.core.modeOn
-import dev.natto.core.voicing
+import dev.natto.core.Texture
+import dev.natto.core.VoicingStyle
 
 fun EarChapter.title(lang: Lang): String = when (this) {
     EarChapter.EAR_SEVENTHS -> S.E_SEVENTHS
@@ -82,6 +83,16 @@ private fun optionLabel(q: EarQuestion, i: Int): String = when (q.chapter.kind) 
     EarKind.SMOOTH_OR_PULL -> if (i == 0) t(S.SMOOTH) else t(S.PULL)
     else -> q.options[i]
 }
+
+@Composable
+private fun styleName(q: EarQuestion): String = when (q.style) {
+    VoicingStyle.TOP -> t(S.STYLE_TOP)
+    VoicingStyle.UPPER -> t(S.STYLE_UPPER)
+    VoicingStyle.INVERSION -> if (q.rotation == 0) t(S.STYLE_ROOT_POS) else t(S.STYLE_INVERSION).replace("%d", "${q.rotation}")
+}
+
+@Composable
+private fun textureName(x: Texture): String = t(when (x) { Texture.BLOCK -> S.TEX_BLOCK; Texture.ROLLED -> S.TEX_ROLLED; Texture.BROKEN -> S.TEX_BROKEN; Texture.COMP -> S.TEX_COMP })
 
 /** "9 → 5 của I": where the dominant's top note goes. */
 private fun resolution(t: Tension): String = when (t) {
@@ -134,9 +145,11 @@ fun EarChapterScreen(ch: EarChapter, onBack: () -> Unit, onNext: () -> Unit) {
             Text((if (right) t(S.READ_RIGHT) else t(S.NOT_QUITE)) + ": " + q.chordName +
                 (if (ch.kind == EarKind.AB) " · " + t(S.TENSION_IN).replace("%s", if (q.tensionFirst) "A" else "B") else ""),
                 style = MaterialTheme.typography.bodyLarge, color = if (right) Ink.done else Ink.persimmonDeep)
+            Text(t(S.PLAYED_AS).replace("%1", styleName(q)).replace("%2", textureName(q.texture)),
+                style = MaterialTheme.typography.labelLarge, color = Ink.muted)
             // The chord on the keys by pitch class: chord tones dotted, the tension lit.
-            val keys = voicing(q.rootPc, q.quality, q.tension)
-            val tensionPc = q.tension?.let { Math.floorMod(keys.last(), 12) }
+            val keys = Ear.keys(q)
+            val tensionPc = q.tension?.let { Math.floorMod(q.rootPc + it.semis, 12) }
             val dots = (60..72).filter { k -> keys.any { Math.floorMod(it, 12) == Math.floorMod(k, 12) } }.associateWith { k ->
                 if (Math.floorMod(k, 12) == tensionPc) KeyDot(q.tension!!.label, KeyDot.Style.ACCENT)
                 else if (Math.floorMod(k, 12) == q.rootPc) KeyDot("1", KeyDot.Style.OUTLINE) else KeyDot()
@@ -147,6 +160,8 @@ fun EarChapterScreen(ch: EarChapter, onBack: () -> Unit, onNext: () -> Unit) {
                     PlayButton("ear-with-$round", Ear.single(q, true), t(S.WITH_TENSION).replace("%s", tn.label), Modifier.weight(1f))
                     PlayButton("ear-without-$round", Ear.single(q, false), t(S.WITHOUT_TENSION).replace("%s", tn.label), Modifier.weight(1f))
                 }
+                if (q.style != VoicingStyle.TOP || q.texture != Texture.BLOCK)
+                    PlayButton("ear-clear-$round", Ear.single(q, true, clear = true), t(S.HEAR_CLEAR).replace("%s", tn.label), Modifier.fillMaxWidth())
                 val notes = buildList {
                     tn.modeOn(q.quality)?.let { add(t(S.TENSION_FROM_MODE).replace("%1", tn.label).replace("%2", it.label(lang))) }
                     if (q.inTwoFive) add(t(S.TENSION_GOES).replace("%1", resolution(tn)).replace("%2", Pitch.sharpOrFlatName(q.keyPc)) +

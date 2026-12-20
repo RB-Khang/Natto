@@ -57,7 +57,10 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Tensions.kt` - `Tension` (9 ♭9 ♯9 11 ♯11 13 ♭13, `pulls`, `modeOn`), `voicing` (LH root + 7th,
     RH 3rd/5th, tension on top; 13/♭13 drop the 5th), `EarChapter` (7: sevenths, 9, 13, ♯11, 11 by
     A/B, smooth-or-pull and name-the-tension in a ii–V–I) untimed goals, `Ear` (questions, phrases,
-    `twoFiveOne` with the top voice resolving by step), `EarCourse.ORDER`.
+    `twoFiveOne` with the top voice resolving by step), `EarCourse.ORDER`. `VoicingStyle` (TOP,
+    UPPER = right hand rotated so the tension may sit inside, INVERSION = the 4 inversions) and
+    `Texture` (block, rolled, broken, comp) per question: sevenths hear inversions, A/B mixes TOP and
+    UPPER with any texture, ii–V–I keeps the tension on top (it must resolve) and varies the touch.
   - `Theory.kt` - F-4: `TheoryChord` (piece 1's C G Am F at keyboard roots C4 G3 A3 F4: arpeggio,
     up-down + fingers, scale = chord tones 1 3 5 8 + fill-ins, thumb-under, `bridge` modes),
     `changedDegree`, immutable `PlayAlong` (next key lit, wrong keys counted); F-5: `ColourLesson`
@@ -71,7 +74,8 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Theme.kt` - `Ink` palette, Literata (variable, opsz 24) + Be Vietnam Pro, Material 3 light scheme.
   - `Screens.kt` - `Mode.label`.
   - `EarUi.kt` - Luyện tai: `EarHome` (7 chapters) and `EarChapterScreen` (plays on appear; replay,
-    A / B alone; answer; the chord on the keys with the tension lit; with/without; mode and resolution).
+    A / B alone; answer; how it was played; the chord on the keys with the tension lit; with/without;
+    "Nghe rõ" = block with the tension on top; mode and resolution).
   - `LadderUi.kt` - Modes tab (F-6) + routing: root picker, Cùng gốc (degree chips: just-darkened note
     persimmon, altered grey, colour note underlined) / Cùng họ (the parent scale's 7 modes, notes);
     `ModeState` pill: Mới (has a Mode mới lesson, not heard yet) / Đã nghe / Để sau (Locrian); one
