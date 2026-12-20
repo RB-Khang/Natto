@@ -143,7 +143,7 @@ enum class S(val vi: String, val en: String) {
     TAP_START("Bắt đầu", "Start"),
     TAP_AGAIN("Gõ lại", "Tap again"),
     NEXT_BAR("Ô tiếp", "Next bar"),
-    TAP_CLEAN("Đúng nhịp cả ô.", "The whole bar in time."),
+    TAP_CLEAN("Đúng nhịp hết.", "All in time."),
     TAP_RESULT("%1/%2 nốt đúng nhịp", "%1 of %2 notes in time"),
     TAP_EXTRA("gõ thừa %d", "%d extra"),
     TAP_EARLY("có nốt sớm", "some early"),
