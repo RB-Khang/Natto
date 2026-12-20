@@ -53,7 +53,7 @@ import dev.natto.core.Scheduler
 import dev.natto.core.scale
 import java.time.LocalDate
 
-/** The roots Bảng màu and Phòng mode offer (the white keys + B♭, in a comfortable octave). */
+/** The roots Modes tab and Phòng mode offer (the white keys + B♭, in a comfortable octave). */
 val ROOTS = listOf("C4", "D4", "E4", "F4", "G3", "A3", "Bb3")
 
 /** "Si♭" (VI) or "B♭" (EN): a note's name as the learner says it. */
@@ -113,7 +113,7 @@ fun DegreeChip(text: String, fill: Color, fg: Color, underline: Boolean = false,
     }
 }
 
-/** Bảng màu: the ladder (F-6), F-5 for a colour not met yet, Phòng mode (F-7) for the rest. */
+/** Modes tab: the ladder (F-6), F-5 for a colour not met yet, Phòng mode (F-7) for the rest. */
 @Composable
 fun ModesScreen() {
     // "room:DORIAN:D4" or "colour:DORIAN" (saveable as one string).

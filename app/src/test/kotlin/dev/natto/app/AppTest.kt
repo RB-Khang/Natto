@@ -31,8 +31,8 @@ class AppTest {
 
     @Test fun modesTabShowsTheLadderWithStatesAndTheParentScaleView() {
         rule.setContent { NattoApp() }
-        rule.onNodeWithText("Bảng màu").performClick()
-        rule.onNodeWithText("Bảy màu trên cùng nốt Đô", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Modes").performClick()
+        rule.onNodeWithText("Bảy mode trên cùng nốt Đô", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Lydian").assertIsDisplayed()
         rule.onNodeWithText("♯4").assertIsDisplayed()
         rule.onNodeWithText("i → IV").performScrollTo().assertIsDisplayed()          // Dorian's move
@@ -64,9 +64,9 @@ class AppTest {
         val sound = SilentSound()
         val store = StateStore(null)
         rule.setContent { NattoApp(sound, store) }
-        rule.onNodeWithText("Bảng màu").performClick()
+        rule.onNodeWithText("Modes").performClick()
         rule.onNodeWithContentDescription("Mở Phòng mode: C Dorian").performScrollTo().performClick()
-        rule.onNodeWithText("Màu mới").assertIsDisplayed()                          // F-5, not the room
+        rule.onNodeWithText("Mode mới").assertIsDisplayed()                          // F-5, not the room
         rule.onNodeWithText("Dorian", substring = true).assertDoesNotExist()        // no name before hearing it
         rule.onNodeWithContentDescription("Nghe").performClick()
         assertEquals("colour-vamp", sound.played.last())
@@ -74,8 +74,8 @@ class AppTest {
         rule.onNodeWithText("Với Si♭").performScrollTo().performClick()
         rule.onNodeWithText("Dm7 → Gm7").performScrollTo().assertIsDisplayed()                         // the plain-minor version plays
         rule.onNodeWithText("Nốt Si đó bạn đã chơi từ đầu").performScrollTo().assertIsDisplayed()
-        rule.onNodeWithText("Xem tên của màu này").performClick()
-        rule.onNodeWithText("Màu này tên là Dorian.").assertIsDisplayed()
+        rule.onNodeWithText("Xem tên của mode này").performClick()
+        rule.onNodeWithText("Mode này tên là Dorian.").assertIsDisplayed()
         rule.onNodeWithText("Ứng tác trên vamp, nhấn vào nốt Si").performClick()
         repeat(3) { rule.onNodeWithContentDescription("Si, B4").performScrollTo().performClick() }
         assertEquals(listOf(71, 71, 71), sound.taps)
@@ -113,11 +113,11 @@ class AppTest {
     @Test fun modeRoomShowsChordsSignatureAndVamps() {
         val sound = SilentSound()
         rule.setContent { NattoApp(sound) }
-        rule.onNodeWithText("Bảng màu").performClick()
+        rule.onNodeWithText("Modes").performClick()
         rule.onNodeWithContentDescription("Mở Phòng mode: C Dorian").performScrollTo().performClick()
         rule.onNodeWithText("Bỏ qua, vào Phòng mode").performClick()               // a New colour starts with F-5
         rule.onNodeWithText("D Dorian").assertIsDisplayed()                       // Dorian opens on D
-        rule.onNodeWithText("Nốt màu: B (6)  ·  thứ (Aeolian): B♭").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Nốt đặc trưng: B (6)  ·  thứ (Aeolian): B♭").performScrollTo().assertIsDisplayed()
         rule.onAllNodesWithContentDescription("IV7 G7").onFirst().performScrollTo().performClick()
         assertEquals("room-chord-D Dorian-4", sound.played.last())
         rule.onNodeWithContentDescription("iv7 Gm7 · Aeolian").performScrollTo().assertIsDisplayed()   // the twin
@@ -147,7 +147,7 @@ class AppTest {
 
     @Test fun modeRoomDrawsTheScaleOnAStaff() {
         rule.setContent { NattoApp() }
-        rule.onNodeWithText("Bảng màu").performClick()
+        rule.onNodeWithText("Modes").performClick()
         rule.onNodeWithContentDescription("Mở Phòng mode: C Dorian").performScrollTo().performClick()
         rule.onNodeWithText("Bỏ qua, vào Phòng mode").performClick()
         // Nested in a horizontal scroller inside the vertical one: the small test screen can't scroll it

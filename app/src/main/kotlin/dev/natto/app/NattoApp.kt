@@ -24,7 +24,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
-/** The four tabs of the final design: Hôm nay · Bài nhạc · Bảng màu · Luyện tai. */
+/** The four tabs of the final design: Hôm nay · Bài nhạc · Modes tab · Luyện tai. */
 enum class Tab(val label: S, val icon: Int) {
     TODAY(S.TAB_TODAY, R.drawable.ic_tab_today),
     PIECES(S.TAB_PIECES, R.drawable.ic_tab_pieces),

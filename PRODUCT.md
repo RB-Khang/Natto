@@ -27,10 +27,10 @@ a common audience.
 
 ## Structure (from `docs/design/Natto-final.md`)
 
-Bottom navigation: **Hôm nay · Bài nhạc · Bảng màu · Luyện tai**.
+Bottom navigation: **Hôm nay · Bài nhạc · Modes · Luyện tai**.
 - Hôm nay: 5 / 8 / 12-minute session = one pass of the current piece + Ôn lại (scheduler) + an ear round.
 - Bài nhạc: six pieces, each in four passes, ear first: Nghe & chơi → Nhịp → Đọc → Lý thuyết.
-- Bảng màu (modes): hear it first → the bright-to-dark ladder with states → Phòng mode (the chords a
+- Modes: hear it first → the bright-to-dark ladder with states → Phòng mode (the chords a
   mode makes, the characteristic chord against its twin, vamps).
 - Luyện tai: mode-or-parent, progressions (Roman numerals), chord quality, bass note; A/B replay
   after a wrong answer; hints never give the answer away.
@@ -53,6 +53,12 @@ self-rating, no streaks, no points. Implemented in `core/Scheduler.kt`.
 | 6 | Đường về | Half-time ballad | D, 4/4 | Two hands, ledger lines in both clefs, triplets, half-time, ii–V |
 
 Lydian and Phrygian open as vamps in Phòng mode once piece 4 starts; Locrian is "Để sau" in v1.
+
+## Decided 2026-12-20
+
+- **Vietnamese copy keeps hard-to-picture concepts in English.** The modes tab is "Modes" (not
+  "Bảng màu": a beginner reads the colour metaphor literally). No colour metaphor in VI: the colour
+  note is "nốt đặc trưng", F-5 is "Mode mới".
 
 ## Still open (ask the owner)
 

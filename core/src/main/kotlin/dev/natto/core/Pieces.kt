@@ -24,7 +24,7 @@ object Pieces {
             unlocksVi = "Khoá Fa cho tay trái, móc đơn, dấu lặng, i–♭VI–♭VII",
             unlocksEn = "Bass clef for the left hand, eighths, rests, i–♭VI–♭VII"),
         PieceInfo(3, "Đèn đường", "Rock", "Rock", p("G3"), Mode.MIXOLYDIAN, TimeSig.FOUR_FOUR,
-            unlocksVi = "Hoá biểu (F♯), F♮ là nốt màu Mixolydian, I–♭VII–IV",
+            unlocksVi = "Hoá biểu (F♯), F♮ là nốt đặc trưng Mixolydian, I–♭VII–IV",
             unlocksEn = "Key signature (F♯), F♮ as the Mixolydian colour, I–♭VII–IV"),
         PieceInfo(4, "Chiều thứ bảy", "Soul vamp", "Soul vamp", p("D4"), Mode.DORIAN, TimeSig.FOUR_FOUR,
             unlocksVi = "Móc kép, đảo phách, Dorian, vào Phòng mode",

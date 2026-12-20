@@ -76,9 +76,9 @@ private fun feel(mode: Mode, colour: Boolean, lang: Lang): String {
 }
 
 /**
- * Màu mới (F-5): hear a vamp, hear it with one note changed, find that note inside a chord you
+ * Mode mới (F-5): hear a vamp, hear it with one note changed, find that note inside a chord you
  * already play, and only then see the name; then improvise on it. Finishing makes the mode's
- * colour card (state Đang học), so Bảng màu opens Phòng mode for it next time.
+ * colour card (state Đang học), so Modes tab opens Phòng mode for it next time.
  */
 @Composable
 fun ColourLessonScreen(lesson: ColourLesson, onBack: () -> Unit, onRoom: (Mode, String) -> Unit) {

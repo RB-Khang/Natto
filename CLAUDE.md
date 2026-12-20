@@ -47,18 +47,18 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     black key; vamp + reference chords, the vamp chord holding the colour note, card "mode-DORIAN").
 - `:app` (`dev.natto.app`) - portrait, light only.
   - `NattoApp.kt` - top bar (title + VI/EN switch, content description "Đổi ngôn ngữ") and the bottom
-    navigation `Tab` (Hôm nay · Bài nhạc · Bảng màu · Luyện tai, drawn stroke icons in `res/drawable`).
+    navigation `Tab` (Hôm nay · Bài nhạc · Modes · Luyện tai, drawn stroke icons in `res/drawable`).
   - `Strings.kt` - `S` enum with `vi` + `en` side by side (a missing translation is a compile error),
     `LocalLang`, `t(S)`. Switched in-app, not by the phone locale.
   - `Theme.kt` - `Ink` palette, Literata (variable, opsz 24) + Be Vietnam Pro, Material 3 light scheme.
   - `Screens.kt` - Today (5/8/12 picker, current piece + 4 passes, Ôn lại, ear round), Pieces (from
     `Pieces.ALL`), Ear (placeholder).
-  - `LadderUi.kt` - Bảng màu (F-6) + routing: root picker, Cùng gốc (degree chips: just-darkened note
+  - `LadderUi.kt` - Modes tab (F-6) + routing: root picker, Cùng gốc (degree chips: just-darkened note
     persimmon, altered grey, colour note underlined) / Cùng họ (the parent scale's 7 modes, notes);
     state pill from the mode's colour card (Mới / Đang học / Vững / Sắp quên; Locrian Để sau); one
     line per row from 330 dp of row width, chips under the name below. Tap: a Mới colour → F-5, else
     Phòng mode. Shared: `noteName` (Si♭), `DegreeChip`, `StatePill`, `Segmented`, `ROOTS`.
-  - `ColourUi.kt` - Màu mới (F-5): Nghe → Nốt màu (A/B the vamp with the colour vs reference note,
+  - `ColourUi.kt` - Mode mới (F-5): Nghe → Đổi nốt (A/B the vamp with the colour vs reference note,
     keyboard with the colour key lit and the reference black key grey, the chord that holds it) →
     Đặt tên → Dùng (improvise, keys tap over the looping vamp, colour hits counted) → Gặp lại (card
     recorded). Each step starts scrolled to the top; "Bỏ qua, vào Phòng mode" before the name.
@@ -96,6 +96,8 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     `assets/licenses/`. Checked on the laptop with a C harness on the same tsf.h calls: D Dorian
     over a D2 drone peaks at −6.8 dBFS at −4 dB gain, voices end after release. NDK r27d + CMake
     3.22.1 as Miso; ABIs arm64-v8a + x86_64.
+  - Vietnamese copy keeps hard-to-picture concepts in English (owner, 2026-12-20): the tab is "Modes",
+    not "Bảng màu"; no colour metaphor in VI ("nốt đặc trưng" for the colour note, "Mode mới" for F-5).
   - Fonts in `res/font` (OFL; licences in `assets/licenses/`). Tests: Robolectric `AppTest`
     (`./gradlew :app:testDebugUnitTest`).
 
@@ -120,7 +122,7 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
    Robolectric native graphics (no device here): look at them after changing the engraving.
 4. ✅ Sound (piano, PhrasePlayer, Phòng mode playable) and the on-screen keyboard (0.4.0; used in
    Đọc note; `keyboard-360.png` snapshot).
-5. Screens F-1 … F-8 with real drills. Done: F-4 Lý thuyết, F-5 Màu mới, F-6 Bảng màu, F-7 Phòng
+5. Screens F-1 … F-8 with real drills. Done: F-4 Lý thuyết, F-5 Mode mới, F-6 Modes, F-7 Phòng
    mode (0.5.0); F-2 = single notes only. To do: F-1 session (owner's schedule decides it), F-2 on a
    piece's melody, F-3 Nhịp, F-8 Luyện tai. Snapshots: `f4-theory.png`, `f5-colour.png`, `f6-ladder*.png`.
 6. Piece 1 drafted by Claude → owner review; then pieces 2–6.

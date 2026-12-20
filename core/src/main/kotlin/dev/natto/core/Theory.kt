@@ -63,7 +63,7 @@ data class PlayAlong(val targets: List<Int>, val index: Int = 0, val mistakes: I
 }
 
 /**
- * F-5 (Màu mới, hear it first): one vamp, played with the colour note and with its reference note,
+ * F-5 (Mode mới, hear it first): one vamp, played with the colour note and with its reference note,
  * the colour note found inside a chord of the vamp, then the name. The root makes the mode all
  * white keys (F Lydian, G Mixolydian, D Dorian, E Phrygian), so the reference note is the one black
  * key: the design's dashed B♭ against D Dorian's B.
@@ -94,7 +94,7 @@ data class ColourLesson(val mode: Mode) {
     companion object {
         private val WHITE_ROOT = mapOf(Mode.LYDIAN to "F4", Mode.MIXOLYDIAN to "G3", Mode.DORIAN to "D4", Mode.PHRYGIAN to "E4")
         fun has(mode: Mode): Boolean = mode in WHITE_ROOT
-        /** The scheduler card of a mode's colour ("mode-DORIAN"): Bảng màu shows its state. */
+        /** The scheduler card of a mode's colour ("mode-DORIAN"): Modes tab shows its state. */
         fun cardId(mode: Mode): String = "mode-${mode.name}"
     }
 }

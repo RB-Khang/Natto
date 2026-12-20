@@ -167,7 +167,7 @@ fun PiecesScreen() {
     }
 }
 
-// ─── Bảng màu (F-6, the ladder; real data from core) ─────────────────────────────
+// ─── Modes tab (F-6, the ladder; real data from core) ─────────────────────────────
 
 fun Mode.label(lang: Lang): String = when (this) {
     Mode.IONIAN -> if (lang == Lang.VI) "trưởng (Ionian)" else "major (Ionian)"
