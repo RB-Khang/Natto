@@ -17,7 +17,8 @@ import java.util.concurrent.Executors
  * Everything Natto remembers between launches, saved as JSON in filesDir (like Miso). Enums are
  * kept as their names so a renamed value can't stop the file from loading; unknown keys are ignored,
  * so a newer file still opens in an older build. Version 2 (2026-12-20): no review schedule any more;
- * chapters done, notes missed (the reading drill asks them more), modes met in F-5.
+ * chapters done, notes missed (the reading drill asks them more), modes met in F-5. Version 3 adds
+ * the theory lessons read and where each was left (older files load with nothing read).
  */
 @Serializable
 data class NattoState(
@@ -27,10 +28,15 @@ data class NattoState(
     val chaptersDone: Set<String> = emptySet(),
     val misses: Map<String, Int> = emptyMap(),
     val modesMet: Set<String> = emptySet(),
+    /** v3: lessons whose theory was read to the Thực hành step, and the step each lesson was left at. */
+    val lessonsRead: Set<String> = emptySet(),
+    val lessonStep: Map<String, Int> = emptyMap(),
+    /** The lesson last opened (Tiếp tục falls back to it when the learner jumped ahead). */
+    val lastLesson: String? = null,
 ) {
     val language: Lang get() = runCatching { Lang.valueOf(lang) }.getOrDefault(Lang.VI)
 
-    companion object { const val VERSION = 2 }
+    companion object { const val VERSION = 3 }
 }
 
 /**

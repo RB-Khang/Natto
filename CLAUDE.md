@@ -4,7 +4,9 @@ Android app that teaches ear players to read music: notes, rhythm, chords/arpegg
 sight-singing, on piano. For a common audience, not just the owner. Read PRODUCT.md for the owner's
 decisions, **starting with the 2026-12-20 refocus** (no schedule, chapters with a finish line, no
 pieces, no free play). `docs/design/` (F-*.dc.html, Natto-final.md) is the earlier design: its look
-still holds, its structure (pieces, daily session, scheduler) does not.
+still holds, its structure (pieces, daily session, scheduler) does not. **v2 (2026-12-20):** the
+theory base and layout in `docs/design/v2/` (CURRICULUM.md, LAYOUT.md, REVIEW.md; screens on the
+design canvas page "V2"): 7 parts, 48 lessons, tabs Học · Luyện · Tra cứu.
 Vibe-coded like Tofu and Miso: keep it clean and tested, don't over-engineer.
 
 ## Stack
@@ -61,6 +63,13 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     UPPER = right hand rotated so the tension may sit inside, INVERSION = the 4 inversions) and
     `Texture` (block, rolled, broken, comp) per question: sevenths hear inversions, A/B mixes TOP and
     UPPER with any texture, ii–V–I keeps the tension on top (it must resolve) and varies the touch.
+  - `Lessons.kt` - the lesson model (`Txt` VI+EN, `Part`, `Band`, `Figure.Staff/Keys/Both`, `Listen`,
+    `TryIt`, `Step`, `Lesson`), `Notation` (compact note tokens "[Am]A3+C4:h", "E4:q.~", "R:e", triplets
+    "e3"; parse, score, play), `Lessons.parseChord`/`voiceChord`/`phrase`.
+  - `lessons/P1.kt` … `P7.kt` - the lesson content as data (from CURRICULUM.md; written by agents,
+    checked by `CurriculumTest`: both languages, 2–5 steps, links real, figures parse, whole bars,
+    every built chapter the practice of exactly one lesson). `Curriculum.kt` = registry, `BUILT` and
+    `PLANNED` chapter ids (planned drills show "Đang làm"), `MODE_NEW_*` ids for the Mode mới lessons.
   - `Theory.kt` - F-4: `TheoryChord` (piece 1's C G Am F at keyboard roots C4 G3 A3 F4: arpeggio,
     up-down + fingers, scale = chord tones 1 3 5 8 + fill-ins, thumb-under, `bridge` modes),
     `changedDegree`, immutable `PlayAlong` (next key lit, wrong keys counted); F-5: `ColourLesson`
@@ -68,7 +77,15 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     black key; vamp + reference chords, the vamp chord holding the colour note).
 - `:app` (`dev.natto.app`) - portrait, light only.
   - `NattoApp.kt` - top bar (title + VI/EN switch, content description "Đổi ngôn ngữ") and the bottom
-    navigation `Tab` (Đọc · Hợp âm · Modes · Luyện tai, drawn stroke icons in `res/drawable`).
+    navigation `Tab` (Học · Luyện · Tra cứu, drawn stroke icons in `res/drawable`).
+  - `LearnUi.kt` - v2: `LearnHome` (route map → part → lesson → chapter), `MapScreen` (Tiếp tục card,
+    parts in bands, "Nên học trước", start notes), `PartScreen` (lesson cards with practice chips,
+    "dẫn tới"), `LessonScreen` (step dots, `StepView`: heading, text, `FigureView`, play buttons, Thử;
+    last screen Thực hành; reaching it marks the lesson read), `ChapterHost` (any chapter by id),
+    `PracticeHome` (Luyện: 5 groups, rows labelled by lesson), `LookupHome` (Modes ladder, chord → scale),
+    `lessonDone` / `nextLesson` / `chapterDone`. The old per-axis homes (`ReadingHome`, `ChordsHome`,
+    `EarHome`) are no longer tabs; `ChapterFrame` shows "Bài 3.2" and a "Lý thuyết · Bài 3.2" chip that
+    opens the lesson in a bottom sheet.
   - `Strings.kt` - `S` enum with `vi` + `en` side by side (a missing translation is a compile error),
     `LocalLang`, `t(S)`. Switched in-app, not by the phone locale.
   - `Theme.kt` - `Ink` palette, Literata (variable, opsz 24) + Be Vietnam Pro, Material 3 light scheme.
@@ -99,7 +116,8 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     flags, beams, ties, ledger lines, chord symbols, labels; marks coloured (CURRENT/COLOUR
     persimmon, RIGHT green, GHOST faint). Glyphs placed by their baseline (`firstBaseline`).
     `contentDescription` describes the staff for TalkBack.
-  - `State.kt` - `NattoState` v2 (language, landmark hint, chapters done, misses per note, modes met;
+  - `State.kt` - `NattoState` v3 (language, landmark hint, chapters done, misses per note, modes met,
+    lessons read, step per lesson, last lesson;
     a v1 file keeps its language/hint and turns "mode-X" cards into modes met) and `StateStore`:
     Compose state, saved to `filesDir/natto.json` after every change on one background thread, atomic
     (tmp + rename); an unreadable file goes to `.bad`. `LocalStore`; `StateStore(null)` = in memory.
@@ -141,6 +159,16 @@ Manuscript paper: ground #fbfaf7 / #f3f0ea, ink #1d1f24, secondary text #545862,
 #e3dfd6 / #d9d4c9, one persimmon accent #a8401a (dark #7a2e10, tint #fbe6dc) for "what you are
 looking at now", green #1f5a3c for done. Fonts: Literata (headings, notation captions) and
 Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
+
+## v2 build status (docs/design/v2/LAYOUT.md §8)
+0.10.0: lesson engine, all 48 lessons as data (agents transcribed CURRICULUM.md + EN), map, part
+pages, lesson screen with Thử and Thực hành, Luyện, Tra cứu, chapter ↔ lesson chip/sheet, State v3.
+Not built yet (shown as "Đang làm"): the 22 PLANNED drills in `Curriculum.PLANNED` (KEY_NAMES,
+ACCIDENTALS, TAP_SYNC, TAP_SWING, staff-prompt variants, INVERSIONS, NAME_DEGREE, FIND_SCALE,
+KEY_READING, KEY_MELODY, FIND_NUMERAL, PROG_PLAY, LEAD_SHEET, EAR_CADENCE, MAJOR_MINOR,
+NEAREST_VOICING, MODE_FROM_HOME, NAME_MODE, MODE_FOR_CHORD, NAME_KEY, CHORD_READ, CHORD_FOR_MELODY).
+Owner decisions 2026-12-20: 3 tabs, no locks, English for terms without a good VI word, no
+bright/dark metaphor, keep 5.7, add swing (2.8). Fixed Đô = C unanswered: kept.
 
 ## Build order (refocus 2026-12-20)
 1. ✅ Core theory, staff engraving (Bravura), piano sound, on-screen keyboard, state on disk.

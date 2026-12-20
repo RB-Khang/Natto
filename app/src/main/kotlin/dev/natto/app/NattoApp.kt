@@ -25,14 +25,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
 /**
- * The four tabs (2026-12-20 refocus): Đọc (reading, chapters with an end) · Hợp âm (chords →
- * arpeggios) · Modes · Luyện tai (sight-singing / ear). No daily session, no review schedule.
+ * The three tabs of v2 (docs/design/v2/LAYOUT.md): Học (the map of parts → lessons → practice),
+ * Luyện (every chapter by group), Tra cứu (Modes ladder, chord → scale). No schedule.
  */
 enum class Tab(val label: S, val icon: Int) {
-    READ(S.TAB_READ, R.drawable.ic_tab_pieces),
-    CHORDS(S.TAB_CHORDS, R.drawable.ic_tab_chords),
-    MODES(S.TAB_MODES, R.drawable.ic_tab_modes),
-    EAR(S.TAB_EAR, R.drawable.ic_tab_ear),
+    LEARN(S.TAB_LEARN, R.drawable.ic_book),
+    PRACTICE(S.TAB_PRACTICE, R.drawable.ic_tab_chords),
+    LOOKUP(S.TAB_LOOKUP, R.drawable.ic_tab_modes),
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -42,7 +41,7 @@ fun NattoApp(
     store: StateStore = androidx.compose.runtime.remember { StateStore(null) },
 ) {
     val lang = store.state.value.language
-    var tab by rememberSaveable { mutableStateOf(Tab.READ) }
+    var tab by rememberSaveable { mutableStateOf(Tab.LEARN) }
     NattoTheme {
         CompositionLocalProvider(LocalLang provides lang, LocalSound provides sound, LocalStore provides store) {
             Scaffold(
@@ -81,10 +80,9 @@ fun NattoApp(
             ) { inner ->
                 Box(Modifier.padding(inner).fillMaxSize()) {
                     when (tab) {
-                        Tab.READ -> ReadingHome()
-                        Tab.CHORDS -> ChordsHome()
-                        Tab.MODES -> ModesScreen()
-                        Tab.EAR -> EarHome()
+                        Tab.LEARN -> LearnHome()
+                        Tab.PRACTICE -> PracticeHome()
+                        Tab.LOOKUP -> LookupHome()
                     }
                 }
             }

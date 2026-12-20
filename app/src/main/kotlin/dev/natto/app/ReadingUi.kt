@@ -24,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -49,6 +50,8 @@ import dev.natto.core.Chapters
 import dev.natto.core.ChordChapter
 import dev.natto.core.ChordCourse
 import dev.natto.core.Clef
+import dev.natto.core.Curriculum
+import dev.natto.core.Lesson
 import dev.natto.core.EarChapter
 import dev.natto.core.EarCourse
 import dev.natto.core.Course
@@ -93,7 +96,24 @@ fun RhythmChapter.title(lang: Lang): String = when (this) {
 /** A chapter id (Đọc or Hợp âm) → its title, finish line, number in its course and the next one. */
 fun chapterTitle(id: String, lang: Lang): String =
     ReadingChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: RhythmChapter.entries.firstOrNull { it.name == id }?.title(lang)
-        ?: ChordChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: EarChapter.valueOf(id).title(lang)
+        ?: ChordChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: EarChapter.entries.firstOrNull { it.name == id }?.title(lang)
+        ?: Curriculum.MODE_NEW[id]?.let { "${S.COLOUR_NEW.of(lang)} · ${it.label(lang)}" }
+        ?: PLANNED_TITLES[id]?.let { if (lang == Lang.VI) it.first else it.second } ?: id
+
+/** Names of the practice drills planned in v2 and not built yet (shown as "Đang làm"). */
+val PLANNED_TITLES: Map<String, Pair<String, String>> = mapOf(
+    "KEY_NAMES" to ("Tên phím" to "Key names"), "ACCIDENTALS" to ("Dấu thăng, giáng" to "Sharps and flats"),
+    "TAP_SYNC" to ("Gõ nhịp: đảo phách" to "Tap: syncopation"), "TAP_SWING" to ("Gõ nhịp: swing" to "Tap: swing"),
+    "INTERVALS_STAFF" to ("Quãng trên khuông" to "Intervals on the staff"), "CHORD_READ" to ("Đọc hợp âm trên khuông" to "Read chords on the staff"),
+    "NAME_KEY" to ("Gọi tên giọng" to "Name the key"), "CHORD_FOR_MELODY" to ("Hợp âm cho giai điệu" to "A chord for the melody"),
+    "INVERSIONS" to ("Thế đảo" to "Inversions"), "NAME_DEGREE" to ("Gọi tên bậc" to "Name the degree"),
+    "MODE_FROM_HOME" to ("Mode từ một gam mẹ" to "Modes from a parent scale"), "NAME_MODE" to ("Gọi tên mode" to "Name the mode"),
+    "MODE_FOR_CHORD" to ("Mode cho hợp âm" to "A mode for the chord"), "FIND_SCALE" to ("Tìm gam trên phím" to "Find the scale"),
+    "KEY_READING" to ("Đọc có hoá biểu" to "Read with a key signature"), "KEY_MELODY" to ("Giai điệu trong giọng" to "Melodies in a key"),
+    "FIND_NUMERAL" to ("Tìm hợp âm theo số La Mã" to "Find chords by numeral"), "PROG_PLAY" to ("Chơi vòng hợp âm" to "Play a progression"),
+    "LEAD_SHEET" to ("Đọc lead sheet" to "Read a lead sheet"), "EAR_CADENCE" to ("Nghe cadence" to "Hear the cadence"),
+    "MAJOR_MINOR" to ("Trưởng hay thứ" to "Major or minor"), "NEAREST_VOICING" to ("Voicing gần nhất" to "Nearest voicing"),
+)
 
 fun chapterNumber(id: String): Int = when (id) {
     in ChordCourse.ORDER -> ChordCourse.number(id); in EarCourse.ORDER -> EarCourse.number(id); else -> Course.number(id)
@@ -103,6 +123,8 @@ fun chapterNext(id: String): String? = when (id) {
 }
 
 fun chapterGoal(id: String, lang: Lang): String {
+    if (id in Curriculum.MODE_NEW) return S.GOAL_MODE_NEW.of(lang)
+    if (id in Curriculum.PLANNED) return S.DRILL_SOON.of(lang)
     val rc = RhythmChapter.entries.firstOrNull { it.name == id }
     val cc = ChordChapter.entries.firstOrNull { it.name == id }
     val ec = EarChapter.entries.firstOrNull { it.name == id }
@@ -155,7 +177,7 @@ fun ReadingHome() {
         Course.ORDER.forEachIndexed { i, id ->
             if (i == 0 || sectionOf(id) != sectionOf(Course.ORDER[i - 1]))
                 Text(t(sectionOf(id)), style = MaterialTheme.typography.titleMedium, color = Ink.inkSoft, modifier = Modifier.padding(top = 8.dp))
-            ChapterRow(i + 1, id, id in done, id == next) { openId = id }
+            ChapterRow("${i + 1}", id, id in done, id == next) { openId = id }
         }
         Text(t(S.READ_HOME_FOOT), style = MaterialTheme.typography.bodyMedium, color = Ink.muted)
         Spacer(Modifier.size(8.dp))
@@ -164,7 +186,7 @@ fun ReadingHome() {
 
 /** One chapter in a list: its number (a tick when done), title and finish line; the next one outlined. */
 @Composable
-fun ChapterRow(number: Int, id: String, isDone: Boolean, isNext: Boolean, onOpen: () -> Unit) {
+fun ChapterRow(number: String, id: String, isDone: Boolean, isNext: Boolean, onOpen: () -> Unit) {
     val lang = LocalLang.current
     val shape = RoundedCornerShape(14.dp)
     val title = chapterTitle(id, lang)
@@ -192,6 +214,37 @@ fun ChapterRow(number: Int, id: String, isDone: Boolean, isNext: Boolean, onOpen
 }
 
 /**
+ * "Lý thuyết · Bài 3.2" under a chapter's title: opens the lesson in a bottom sheet over the
+ * chapter (the goal progress stays), one step at a time with the same text and figures.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun LessonChip(l: Lesson) {
+    var open by remember { mutableStateOf(false) }
+    var step by remember { mutableStateOf(0) }
+    val label = "${t(S.THEORY)} · ${t(S.LESSON)} ${l.id}"
+    Box(Modifier.padding(start = 56.dp).heightIn(min = 44.dp).clickable(role = Role.Button) { open = true }
+        .semantics { contentDescription = label }, contentAlignment = Alignment.CenterStart) {
+        Row(Modifier.background(Ink.paperDeep, RoundedCornerShape(50)).padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(painterResource(R.drawable.ic_book), contentDescription = null, tint = Ink.persimmonDeep, modifier = Modifier.size(16.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = Ink.persimmonDeep)
+        }
+    }
+    if (open) androidx.compose.material3.ModalBottomSheet(onDismissRequest = { open = false }, containerColor = Ink.paper) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("${t(S.LESSON)} ${l.id} · ${tx(l.title)}  (${step + 1}/${l.steps.size})", style = MaterialTheme.typography.labelLarge, color = Ink.muted)
+            StepView(l, step)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { step-- }, enabled = step > 0, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(t(S.PREV), color = Ink.ink) }
+                OutlinedButton(onClick = { step++ }, enabled = step < l.steps.size - 1, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text(t(S.NEXT), color = Ink.ink) }
+            }
+        }
+    }
+}
+
+/**
  * What every chapter screen shares: back + "Chương N" + title, the goal bar (saving "done" the
  * moment the goal is met), the chapter's own content, and "Sang chương tiếp" once it is done.
  */
@@ -200,16 +253,18 @@ fun ChapterFrame(id: String, progress: GoalProgress, unit: S, onBack: () -> Unit
     val lang = LocalLang.current
     val sound = LocalSound.current
     val store = LocalStore.current
-    val done = id in store.state.value.chaptersDone
+    val done = chapterDone(id, store.state.value)
     LaunchedEffect(progress.passed) { if (progress.passed && id !in store.state.value.chaptersDone) store.update { it.copy(chaptersDone = it.chaptersDone + id) } }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { sound.stop(); onBack() }) { Icon(painterResource(R.drawable.ic_back), contentDescription = t(S.BACK), tint = Ink.ink) }
             Column(Modifier.weight(1f)) {
-                Text("${t(S.CHAPTER)} ${chapterNumber(id)}", style = MaterialTheme.typography.labelMedium, color = Ink.muted)
+                val lesson = Curriculum.lessonOfChapter(id)
+                Text(lesson?.let { "${t(S.LESSON)} ${it.id}" } ?: "${t(S.CHAPTER)} ${chapterNumber(id)}", style = MaterialTheme.typography.labelMedium, color = Ink.muted)
                 Text(chapterTitle(id, lang), style = MaterialTheme.typography.titleLarge)
             }
         }
+        Curriculum.lessonOfChapter(id)?.let { LessonChip(it) }
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -219,7 +274,7 @@ fun ChapterFrame(id: String, progress: GoalProgress, unit: S, onBack: () -> Unit
             if (done) {
                 Button(onClick = { sound.stop(); onNext() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Ink.done)) {
-                    Text(if (chapterNext(id) != null) t(S.NEXT_CHAPTER) else t(S.BACK_TO_CHAPTERS))
+                    Text(t(S.NEXT_CHAPTER))
                 }
             }
         }

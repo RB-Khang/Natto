@@ -23,7 +23,8 @@ enum class ChordQuality(val semis: List<Int>, val symbol: String, val vi: String
     DIMINISHED(listOf(0, 3, 6), "dim", "giảm", "diminished"),
     MAJ7(listOf(0, 4, 7, 11), "maj7", "7 trưởng", "major 7th"),
     DOM7(listOf(0, 4, 7, 10), "7", "7 (át)", "dominant 7th"),
-    MIN7(listOf(0, 3, 7, 10), "m7", "7 thứ", "minor 7th");
+    MIN7(listOf(0, 3, 7, 10), "m7", "7 thứ", "minor 7th"),
+    HALF_DIM7(listOf(0, 3, 6, 10), "m7♭5", "7 nửa giảm", "half-diminished 7th");
 
     val isSeventh: Boolean get() = semis.size == 4
 }

@@ -84,7 +84,7 @@ fun ChordsHome() {
         Text(t(S.CHORDS_HOME_LEAD), style = MaterialTheme.typography.titleLarge)
         Text(t(S.CHAPTERS_DONE).replace("%1", "${ChordCourse.ORDER.count { it in done }}").replace("%2", "${ChordCourse.ORDER.size}"),
             style = MaterialTheme.typography.labelLarge, color = Ink.muted)
-        ChordCourse.ORDER.forEachIndexed { i, id -> ChapterRow(i + 1, id, id in done, id == next) { openId = id } }
+        ChordCourse.ORDER.forEachIndexed { i, id -> ChapterRow("${i + 1}", id, id in done, id == next) { openId = id } }
         Text(t(S.EXPLORE), style = MaterialTheme.typography.titleMedium, color = Ink.inkSoft, modifier = Modifier.padding(top = 8.dp))
         val shape = RoundedCornerShape(14.dp)
         val desc = t(S.EXPLORE_SCALE)
@@ -99,6 +99,14 @@ fun ChordsHome() {
         }
         Spacer(Modifier.size(8.dp))
     }
+}
+
+/** Any Hợp âm chapter by id (Học and Luyện open chapters through this). */
+@Composable
+fun ChordChapterScreen(ch: ChordChapter, onBack: () -> Unit, onNext: () -> Unit) = when (ch) {
+    ChordChapter.INTERVALS, ChordChapter.QUALITIES -> NameItScreen(ch, onBack, onNext)
+    ChordChapter.FIND_TRIADS, ChordChapter.FIND_SEVENTHS -> FindChordScreen(ch, onBack, onNext)
+    ChordChapter.ARPEGGIOS -> ArpeggioScreen(onBack, onNext)
 }
 
 /** The chord name, large, as the "question" of a finding chapter. */

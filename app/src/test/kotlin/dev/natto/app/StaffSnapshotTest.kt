@@ -120,6 +120,23 @@ class StaffSnapshotTest {
         save("ear-answered.png")
     }
 
+    @Config(qualifiers = "w390dp-h1500dp-xhdpi")
+    @Test fun learnMap() { rule.setContent { Screen { LearnHome() } }; save("v2-map.png") }
+
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    @Test fun lesson32() {
+        rule.setContent { Screen { LessonScreen(dev.natto.core.Curriculum.lesson("3.2")!!, onBack = {}, onChapter = {}, onNextLesson = {}) } }
+        rule.onNodeWithText("Tiếp").performClick()
+        save("v2-lesson-3-2.png")
+    }
+
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    @Test fun lesson17() {
+        rule.setContent { Screen { LessonScreen(dev.natto.core.Curriculum.lesson("1.7")!!, onBack = {}, onChapter = {}, onNextLesson = {}) } }
+        repeat(2) { rule.onNodeWithText("Tiếp").performClick() }
+        save("v2-lesson-1-7.png")
+    }
+
     @Config(qualifiers = "w390dp-h1100dp-xhdpi")
     @Test fun ladder() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder.png") }
 

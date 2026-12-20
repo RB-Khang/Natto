@@ -23,9 +23,16 @@ import org.robolectric.annotation.Config
 class AppTest {
     @get:Rule val rule = createComposeRule()
 
+    /** One tab's content with the app's locals (the old per-axis homes are still the chapter lists). */
+    private fun host(sound: dev.natto.app.audio.Sound = SilentSound(), store: StateStore = StateStore(null), content: @androidx.compose.runtime.Composable () -> Unit) =
+        rule.setContent {
+            NattoTheme {
+                androidx.compose.runtime.CompositionLocalProvider(LocalLang provides store.state.value.language, LocalSound provides sound, LocalStore provides store) { content() }
+            }
+        }
+
     @Test fun modesTabShowsTheLadderWithStatesAndTheParentScaleView() {
-        rule.setContent { NattoApp() }
-        rule.onNodeWithText("Modes").performClick()
+        host() { ModesScreen() }
         rule.onNodeWithText("Bảy mode trên cùng nốt Đô", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Lydian").assertIsDisplayed()
         rule.onNodeWithText("♯4").assertIsDisplayed()
@@ -42,15 +49,14 @@ class AppTest {
     @Test fun switchesToEnglish() {
         rule.setContent { NattoApp() }
         rule.onNodeWithContentDescription("Đổi ngôn ngữ").performClick()
-        rule.onNodeWithText("Reading music: notes, rhythm", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("Modes").performClick()
-        rule.onNodeWithText("Seven colours on the same C", substring = true).assertIsDisplayed()
+        rule.onNodeWithText("Continue").assertIsDisplayed()
+        rule.onNodeWithText("Look up").performClick()
+        rule.onNodeWithText("Things to look up when you need them.").assertIsDisplayed()
     }
 
     @Test fun modeRoomShowsChordsSignatureAndVamps() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
-        rule.onNodeWithText("Modes").performClick()
+        host(sound) { ModesScreen() }
         rule.onNodeWithContentDescription("Mở Phòng mode: C Dorian").performScrollTo().performClick()
         rule.onNodeWithText("Bỏ qua, vào Phòng mode").performClick()               // a New colour starts with F-5
         rule.onNodeWithText("D Dorian").assertIsDisplayed()                       // Dorian opens on D
@@ -64,8 +70,7 @@ class AppTest {
     }
 
     @Test fun modeRoomDrawsTheScaleOnAStaff() {
-        rule.setContent { NattoApp() }
-        rule.onNodeWithText("Modes").performClick()
+        host() { ModesScreen() }
         rule.onNodeWithContentDescription("Mở Phòng mode: C Dorian").performScrollTo().performClick()
         rule.onNodeWithText("Bỏ qua, vào Phòng mode").performClick()
         // Nested in a horizontal scroller inside the vertical one: the small test screen can't scroll it
@@ -75,7 +80,7 @@ class AppTest {
     }
 
     @Test fun opensOnReadWithTheChapters() {
-        rule.setContent { NattoApp() }
+        host() { ReadingHome() }
         rule.onNodeWithText("Đọc nhạc: nốt, nhịp phách", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Đã xong 0/16 chương").assertIsDisplayed()
         rule.onNodeWithText("Nốt mốc · Khoá Sol").assertIsDisplayed()
@@ -84,7 +89,7 @@ class AppTest {
 
     @Test fun aChapterCountsEachAnswerAgainstItsGoal() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
+        host(sound) { ReadingHome() }
         rule.onNodeWithText("Nốt mốc · Khoá Sol").performClick()
         rule.onNodeWithText("Xong khi: 10 nốt gần nhất đúng ≥ 90%, dưới 3,0 giây/nốt").assertIsDisplayed()
         rule.onNodeWithText("0/10 nốt", substring = true).assertIsDisplayed()
@@ -97,17 +102,17 @@ class AppTest {
 
     @Test fun aDoneChapterIsTickedAndLeadsToTheNext() {
         val store = StateStore(null).apply { update { it.copy(chaptersDone = setOf("TREBLE_LANDMARKS")) } }
-        rule.setContent { NattoApp(store = store) }
+        host(store = store) { ReadingHome() }
         rule.onNodeWithText("Đã xong 1/16 chương").assertIsDisplayed()
         rule.onNodeWithText("Nốt mốc · Khoá Sol").performClick()
         rule.onNodeWithText("Xong chương này.").assertIsDisplayed()
-        rule.onNodeWithText("Sang chương tiếp").performScrollTo().performClick()
+        rule.onNodeWithText("Tiếp tục").performScrollTo().performClick()
         rule.onNodeWithText("Khoá Sol C4–G4").assertIsDisplayed()
     }
 
     @Test fun groupsAreReadLeftToRightOneKeyPerNote() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
+        host(sound) { ReadingHome() }
         rule.onNodeWithText("Cụm 4 nốt · Khoá Sol").performScrollTo().performClick()
         rule.onNodeWithText("Đọc từ trái sang: nốt 1/4").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Mi, E4").performScrollTo().performClick()
@@ -118,8 +123,7 @@ class AppTest {
     @Test fun aNewModeIsHeardFirstThenNamed() {
         val sound = SilentSound()
         val store = StateStore(null)
-        rule.setContent { NattoApp(sound, store) }
-        rule.onNodeWithText("Modes").performClick()
+        host(sound, store) { ModesScreen() }
         rule.onNodeWithContentDescription("Mở Phòng mode: C Dorian").performScrollTo().performClick()
         rule.onNodeWithText("Mode mới").assertIsDisplayed()                          // F-5, not the room
         rule.onNodeWithText("Dorian", substring = true).assertDoesNotExist()        // no name before hearing it
@@ -141,8 +145,7 @@ class AppTest {
 
     @Test fun chordsTabTurnsAChordIntoAnArpeggioAScaleAndModes() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
-        rule.onNodeWithText("Hợp âm").performClick()
+        host(sound) { ChordsHome() }
         rule.onNodeWithText("Từ hợp âm sang gam").performScrollTo().performClick()
         rule.onNodeWithText("Bấm cả khối thành chơi từng nốt.").assertIsDisplayed()
         rule.onNodeWithContentDescription("G, V").performClick()
@@ -163,7 +166,8 @@ class AppTest {
         val now = java.util.concurrent.Executor { it.run() }
         val store = StateStore(file, now)
         rule.setContent { NattoApp(store = store) }
-        rule.onNodeWithText("Khoá Sol C4–G4").performClick()
+        rule.onNodeWithText("Luyện").performClick()
+        rule.onNodeWithText("Khoá Sol C4–G4").performScrollTo().performClick()
         rule.onNodeWithText("Gợi ý nốt mốc").performClick()        // the switch row
         rule.onNodeWithContentDescription("Đô, C4").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Quay lại").performClick()
@@ -174,10 +178,10 @@ class AppTest {
     }
 
     @Test fun noteValuesAreAnsweredInBeats() {
-        rule.setContent { NattoApp() }
+        host() { ReadingHome() }
         rule.onNodeWithText("Nhịp phách").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Trường độ: nốt và dấu lặng").performScrollTo().performClick()
-        rule.onNodeWithText("Chương 9").assertIsDisplayed()
+        rule.onNodeWithText("Bài 2.4").assertIsDisplayed()                            // labelled by its lesson
         rule.onNodeWithText("Mấy phách?").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("½").performScrollTo().performClick()
         rule.onNodeWithText("1/12 câu", substring = true).performScrollTo().assertIsDisplayed()
@@ -186,7 +190,7 @@ class AppTest {
 
     @Test fun tappingCountsDownThenGradesTheBarAgainstTheAnswer() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
+        host(sound) { ReadingHome() }
         rule.onNodeWithText("Gõ nhịp: nốt tròn, trắng, đen").performScrollTo().performClick()
         rule.onNodeWithText("Xem đáp án").performScrollTo().performClick()           // count under the notes + the bar played
         assertEquals("bar-heard", sound.played.last())
@@ -205,7 +209,7 @@ class AppTest {
 
     @Test fun aMelodyIsReadThenPlayedBackInTime() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
+        host(sound) { ReadingHome() }
         rule.onNodeWithText("Câu giai điệu · Khoá Sol").performScrollTo().performClick()
         rule.onNodeWithText("Đọc từ trái sang: nốt 1/", substring = true).performScrollTo().assertIsDisplayed()
         var guard = 0
@@ -217,8 +221,7 @@ class AppTest {
 
     @Test fun chordChaptersListAndIntervalsAreNamed() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
-        rule.onNodeWithText("Hợp âm").performClick()
+        host(sound) { ChordsHome() }
         rule.onNodeWithText("Đã xong 0/5 chương").assertIsDisplayed()
         rule.onNodeWithText("Quãng 3 và 5").performClick()
         rule.waitForIdle()
@@ -230,8 +233,7 @@ class AppTest {
 
     @Test fun aChordIsFoundKeyByKeyThenChecked() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
-        rule.onNodeWithText("Hợp âm").performClick()
+        host(sound) { ChordsHome() }
         rule.onNodeWithText("Tìm hợp âm ba trên phím").performClick()
         rule.onNodeWithContentDescription("Đô, C4").performScrollTo().performClick()
         rule.onNodeWithContentDescription("Mi, E4").performScrollTo().performClick()
@@ -243,8 +245,7 @@ class AppTest {
     }
 
     @Test fun anArpeggioIsPlayedFromTheName() {
-        rule.setContent { NattoApp() }
-        rule.onNodeWithText("Hợp âm").performClick()
+        host() { ChordsHome() }
         rule.onNodeWithText("Arpeggio từ tên hợp âm").performScrollTo().performClick()
         rule.onNodeWithText("0/4 nốt · bấm nhầm 0").performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription("Đô thăng, C♯4").performScrollTo().performClick()   // no triad here starts on C♯
@@ -253,8 +254,7 @@ class AppTest {
 
     @Test fun earAbChapterPlaysTheQuestionAndExplainsTheTension() {
         val sound = SilentSound()
-        rule.setContent { NattoApp(sound) }
-        rule.onNodeWithText("Luyện tai").performClick()
+        host(sound) { EarHome() }
         rule.onNodeWithText("Đã xong 0/7 chương").assertIsDisplayed()
         rule.onNodeWithText("♯11 trên maj7").performScrollTo().performClick()
         rule.waitForIdle()
@@ -269,10 +269,41 @@ class AppTest {
     }
 
     @Test fun smoothOrPullingIsHeardInATwoFiveOne() {
-        rule.setContent { NattoApp() }
-        rule.onNodeWithText("Luyện tai").performClick()
+        host() { EarHome() }
         rule.onNodeWithText("Êm hay kéo (ii–V–I)").performScrollTo().performClick()
         rule.onNodeWithText("Kéo (♭9, ♯9, ♭13)").performScrollTo().performClick()
         rule.onNodeWithText("Nốt trên cùng:", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun learnMapLeadsThroughALessonToItsPracticeAndBack() {
+        val store = StateStore(null)
+        rule.setContent { NattoApp(store = store) }
+        rule.onNodeWithText("Tiếp tục").assertIsDisplayed()
+        rule.onNodeWithText("Bài 1.1 ·", substring = true).performClick()
+        rule.onNodeWithText("1 / ", substring = true).assertIsDisplayed()
+        var guard = 0
+        while (rule.onAllNodesWithText("Sang thực hành").fetchSemanticsNodes().isEmpty() && guard++ < 6) rule.onNodeWithText("Tiếp").performClick()
+        rule.onNodeWithText("Sang thực hành").performClick()
+        rule.onNodeWithText("Thực hành").assertIsDisplayed()
+        assertTrue("1.1" in store.state.value.lessonsRead)
+        rule.onNodeWithText("Bài tiếp: 1.2").performClick()
+        guard = 0
+        while (rule.onAllNodesWithText("Sang thực hành").fetchSemanticsNodes().isEmpty() && guard++ < 6) rule.onNodeWithText("Tiếp").performClick()
+        rule.onNodeWithText("Sang thực hành").performClick()
+        rule.onAllNodesWithText("Bắt đầu").onFirst().performScrollTo().performClick()      // TREBLE_LANDMARKS
+        rule.onNodeWithText("Nốt mốc · Khoá Sol").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Lý thuyết · Bài 1.2").performClick()          // the lesson as a sheet
+        rule.onNodeWithText("Bài 1.2 ·", substring = true).assertExists()
+    }
+
+    @Test fun practiceTabGroupsEveryChapterByItsLesson() {
+        rule.setContent { NattoApp() }
+        rule.onNodeWithText("Luyện").performClick()
+        rule.onNodeWithText("ĐỌC NỐT").assertIsDisplayed()
+        rule.onNodeWithText("TAI").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Mode mới · Dorian").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Tra cứu").performClick()
+        rule.onNodeWithText("Modes").performClick()
+        rule.onNodeWithText("Lydian").assertIsDisplayed()
     }
 }

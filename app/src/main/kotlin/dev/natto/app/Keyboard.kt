@@ -55,6 +55,13 @@ fun keyLabel(midi: Int, lang: Lang): String {
     return "$solfege, ${p.name}"
 }
 
+/** "Mi giáng, E♭4" / "E♭4": a spelled pitch as TalkBack reads it. */
+fun spokenName(p: Pitch, lang: Lang): String {
+    if (lang == Lang.EN) return p.name
+    val acc = when (p.alter) { 1 -> " thăng"; -1 -> " giáng"; 2 -> " thăng kép"; -2 -> " giáng kép"; else -> "" }
+    return "${SOLFEGE.getValue(p.letter)}$acc, ${p.name}"
+}
+
 /**
  * The on-screen piano (final design: an octave + 1, C to C): [whiteCount] white keys from [lowMidi]
  * (a white key), letters and Đô–Rê–Mi on the white keys, the black keys over them. Keys fill the
@@ -71,6 +78,8 @@ fun PianoKeyboard(
     dots: Map<Int, KeyDot> = emptyMap(),
     labels: Boolean = true,
     height: Dp = 168.dp,
+    /** How keys are spelled for TalkBack where it matters (E♭4, not D♯4); others: sharps. */
+    spelling: Map<Int, Pitch> = emptyMap(),
 ) {
     require(!isBlackKey(lowMidi)) { "the keyboard starts on a white key" }
     val lang = LocalLang.current
@@ -81,7 +90,7 @@ fun PianoKeyboard(
         whites.forEachIndexed { i, midi ->
             val mark = marks[midi] ?: KeyMark.NONE
             val p = Pitch.sharpOf(midi)
-            Key(midi, lang, onKey, Modifier.offset(x = w * i).width(w).height(height)
+            Key(midi, lang, spelling[midi], onKey, Modifier.offset(x = w * i).width(w).height(height)
                 .background(when (mark) { KeyMark.RIGHT -> doneTint; KeyMark.WRONG, KeyMark.LIT -> Ink.persimmonTint; else -> Ink.card }, shape)
                 .border(if (mark == KeyMark.LIT) 2.dp else 1.dp, if (mark == KeyMark.LIT) Ink.persimmon else Ink.rule, shape)) {
                 Column(Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
@@ -103,7 +112,7 @@ fun PianoKeyboard(
             val midi = white + 1
             if (!isBlackKey(midi)) return@forEachIndexed
             val mark = marks[midi] ?: KeyMark.NONE
-            Key(midi, lang, onKey, Modifier.offset(x = w * (i + 1) - bw / 2).width(bw).height(height * 0.6f)
+            Key(midi, lang, spelling[midi], onKey, Modifier.offset(x = w * (i + 1) - bw / 2).width(bw).height(height * 0.6f)
                 .background(when (mark) { KeyMark.RIGHT -> Ink.done; KeyMark.WRONG, KeyMark.LIT -> Ink.persimmon; KeyMark.GHOST -> Ink.muted.copy(alpha = 0.55f); else -> Ink.ink }, shape)) {
                 Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 6.dp)) { dots[midi]?.let { Dot(it, onBlack = true) } }
             }
@@ -128,8 +137,8 @@ private fun Dot(d: KeyDot, onBlack: Boolean = false) {
 }
 
 @Composable
-private fun Key(midi: Int, lang: Lang, onKey: (Int) -> Unit, modifier: Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
-    val label = keyLabel(midi, lang)
+private fun Key(midi: Int, lang: Lang, spelled: Pitch?, onKey: (Int) -> Unit, modifier: Modifier, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
+    val label = spelled?.let { spokenName(it, lang) } ?: keyLabel(midi, lang)
     Box(modifier.semantics(mergeDescendants = true) { contentDescription = label }
         .clickable(role = Role.Button) { onKey(midi) }, content = content)
 }

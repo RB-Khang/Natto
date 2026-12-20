@@ -71,7 +71,7 @@ fun EarHome() {
         Text(t(S.EAR_HOME_LEAD), style = MaterialTheme.typography.titleLarge)
         Text(t(S.CHAPTERS_DONE).replace("%1", "${EarCourse.ORDER.count { it in done }}").replace("%2", "${EarCourse.ORDER.size}"),
             style = MaterialTheme.typography.labelLarge, color = Ink.muted)
-        EarCourse.ORDER.forEachIndexed { i, id -> ChapterRow(i + 1, id, id in done, id == next) { openId = id } }
+        EarCourse.ORDER.forEachIndexed { i, id -> ChapterRow("${i + 1}", id, id in done, id == next) { openId = id } }
         Text(t(S.EAR_HOME_FOOT), style = MaterialTheme.typography.bodyMedium, color = Ink.muted)
         Spacer(Modifier.size(8.dp))
     }
