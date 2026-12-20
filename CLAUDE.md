@@ -54,6 +54,10 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     (major/minor/dim, maj7/7/m7), `Chord` (spelled stacked 3rds, pitch classes, arpeggio classes),
     `ChordChapter` (5: intervals, qualities, find triads, find 7ths, arpeggios) + goals, `Chords`
     (roots C–B + B♭ E♭, `nextInterval`, `nextChord` per chapter, phrases), `ChordCourse.ORDER`.
+  - `Tensions.kt` - `Tension` (9 ♭9 ♯9 11 ♯11 13 ♭13, `pulls`, `modeOn`), `voicing` (LH root + 7th,
+    RH 3rd/5th, tension on top; 13/♭13 drop the 5th), `EarChapter` (7: sevenths, 9, 13, ♯11, 11 by
+    A/B, smooth-or-pull and name-the-tension in a ii–V–I) untimed goals, `Ear` (questions, phrases,
+    `twoFiveOne` with the top voice resolving by step), `EarCourse.ORDER`.
   - `Theory.kt` - F-4: `TheoryChord` (piece 1's C G Am F at keyboard roots C4 G3 A3 F4: arpeggio,
     up-down + fingers, scale = chord tones 1 3 5 8 + fill-ins, thumb-under, `bridge` modes),
     `changedDegree`, immutable `PlayAlong` (next key lit, wrong keys counted); F-5: `ColourLesson`
@@ -65,7 +69,9 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Strings.kt` - `S` enum with `vi` + `en` side by side (a missing translation is a compile error),
     `LocalLang`, `t(S)`. Switched in-app, not by the phone locale.
   - `Theme.kt` - `Ink` palette, Literata (variable, opsz 24) + Be Vietnam Pro, Material 3 light scheme.
-  - `Screens.kt` - `Mode.label`, the Luyện tai placeholder.
+  - `Screens.kt` - `Mode.label`.
+  - `EarUi.kt` - Luyện tai: `EarHome` (7 chapters) and `EarChapterScreen` (plays on appear; replay,
+    A / B alone; answer; the chord on the keys with the tension lit; with/without; mode and resolution).
   - `LadderUi.kt` - Modes tab (F-6) + routing: root picker, Cùng gốc (degree chips: just-darkened note
     persimmon, altered grey, colour note underlined) / Cùng họ (the parent scale's 7 modes, notes);
     `ModeState` pill: Mới (has a Mode mới lesson, not heard yet) / Đã nghe / Để sau (Locrian); one
@@ -139,7 +145,8 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
    `rhythm-values.png`, `read-melody.png`. Tap grading not yet tried on a phone. Not yet: tempo
    choice, tuplet brackets, grand staff, line wrapping.
 4. ✅ Hợp âm chapters (0.8.0): intervals → qualities → find triads → find 7ths → arpeggios.
-5. Luyện tai = sight-singing (see → hear, hear → find on the staff).
+5. ✅ Luyện tai, tensions (0.9.0), piano only. Next: the same inside a mix (more instruments,
+   layers), then dictation. No mic singing (owner).
 6. Modes: ✅ ladder (F-6), Mode mới (F-5), Phòng mode (F-7); later "other scales exist" page.
 7. Drums (optional reading of drum notation), later.
 `StaffSnapshotTest` renders PNGs to `app/build/staff-snapshots/` with Robolectric native graphics

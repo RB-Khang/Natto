@@ -70,6 +70,16 @@ Lydian and Phrygian open as vamps in Phòng mode once piece 4 starts; Locrian is
 - Tabs: **Đọc · Hợp âm · Modes · Luyện tai**. Build order: reading chapters (0.6.0) → rhythm and
   melodies → chords (construction, find on the keyboard, arpeggio) → sight-singing → drums.
 
+## Luyện tai plan (owner, 2026-12-20)
+
+- **No singing into the mic.** The goal is hearing right and understanding, not vocal pitch.
+- **Tensions first** (9, 11, 13, alt: what many players want and no resource teaches well). Each is
+  heard as one colour note on a known 7th chord: A/B with and without it, then in a ii–V–I where
+  the dominant's tension resolves (the pull is how alterations are recognised); linked to modes
+  (♯11 Lydian, 11 Dorian, 13 Mixolydian). Categories (smooth 9/13 vs pulling ♭9/♯9/♭13) before names.
+- **Later:** the same questions inside a mix (bass, e-piano/pad, drums, layers that can be muted):
+  a bigger soundfont is fine if playback stays smooth. Then basic dictation (hear → pick the staff).
+
 ## Decided 2026-12-20
 
 - **Vietnamese copy keeps hard-to-picture concepts in English.** The modes tab is "Modes" (not

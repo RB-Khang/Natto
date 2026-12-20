@@ -49,6 +49,8 @@ import dev.natto.core.Chapters
 import dev.natto.core.ChordChapter
 import dev.natto.core.ChordCourse
 import dev.natto.core.Clef
+import dev.natto.core.EarChapter
+import dev.natto.core.EarCourse
 import dev.natto.core.Course
 import dev.natto.core.Melodies
 import dev.natto.core.RhythmChapter
@@ -91,16 +93,21 @@ fun RhythmChapter.title(lang: Lang): String = when (this) {
 /** A chapter id (Đọc or Hợp âm) → its title, finish line, number in its course and the next one. */
 fun chapterTitle(id: String, lang: Lang): String =
     ReadingChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: RhythmChapter.entries.firstOrNull { it.name == id }?.title(lang)
-        ?: ChordChapter.valueOf(id).title(lang)
+        ?: ChordChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: EarChapter.valueOf(id).title(lang)
 
-fun chapterNumber(id: String): Int = if (id in ChordCourse.ORDER) ChordCourse.number(id) else Course.number(id)
-fun chapterNext(id: String): String? = if (id in ChordCourse.ORDER) ChordCourse.next(id) else Course.next(id)
+fun chapterNumber(id: String): Int = when (id) {
+    in ChordCourse.ORDER -> ChordCourse.number(id); in EarCourse.ORDER -> EarCourse.number(id); else -> Course.number(id)
+}
+fun chapterNext(id: String): String? = when (id) {
+    in ChordCourse.ORDER -> ChordCourse.next(id); in EarCourse.ORDER -> EarCourse.next(id); else -> Course.next(id)
+}
 
 fun chapterGoal(id: String, lang: Lang): String {
     val rc = RhythmChapter.entries.firstOrNull { it.name == id }
     val cc = ChordChapter.entries.firstOrNull { it.name == id }
-    val g = rc?.goal ?: cc?.goal ?: ReadingChapter.valueOf(id).goal
-    val template = when { cc != null -> S.GOAL_TEXT_Q; rc == null -> S.GOAL_TEXT; rc.isTap -> S.GOAL_TEXT_TAP; else -> S.GOAL_TEXT_Q }
+    val ec = EarChapter.entries.firstOrNull { it.name == id }
+    val g = rc?.goal ?: cc?.goal ?: ec?.goal ?: ReadingChapter.valueOf(id).goal
+    val template = when { ec != null -> S.GOAL_TEXT_EAR; cc != null -> S.GOAL_TEXT_Q; rc == null -> S.GOAL_TEXT; rc.isTap -> S.GOAL_TEXT_TAP; else -> S.GOAL_TEXT_Q }
     return template.of(lang).replace("%1", "${g.window}").replace("%2", "${(g.accuracy * 100).toInt()}")
         .replace("%3", seconds(g.avgMs, lang)).replace("%4", "${Math.round(g.window * g.accuracy)}")
 }

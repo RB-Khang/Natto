@@ -52,6 +52,10 @@ data class Pitch(val letter: Letter, val alter: Int = 0, val octave: Int = 4) {
             return Pitch(Letter.valueOf(m.groupValues[1].uppercase()), alter, m.groupValues[3].toInt())
         }
 
+        /** A root name for a pitch class as chord charts write it: C D♭ D E♭ E F F♯ G A♭ A B♭ B. */
+        fun sharpOrFlatName(pc: Int): String =
+            listOf("C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B")[Math.floorMod(pc, 12)]
+
         /** The plain spelling of a MIDI key: naturals and sharps (C, C♯, D … B). */
         fun sharpOf(midi: Int): Pitch {
             val pc = Math.floorMod(midi, 12); val octave = Math.floorDiv(midi, 12) - 1

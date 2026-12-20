@@ -84,7 +84,7 @@ fun NattoApp(
                         Tab.READ -> ReadingHome()
                         Tab.CHORDS -> ChordsHome()
                         Tab.MODES -> ModesScreen()
-                        Tab.EAR -> EarScreen()
+                        Tab.EAR -> EarHome()
                     }
                 }
             }

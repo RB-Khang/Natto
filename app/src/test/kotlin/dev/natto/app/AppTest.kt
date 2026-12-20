@@ -250,4 +250,29 @@ class AppTest {
         rule.onNodeWithContentDescription("Đô thăng, C♯4").performScrollTo().performClick()   // no triad here starts on C♯
         rule.onNodeWithText("0/4 nốt · bấm nhầm 1").performScrollTo().assertIsDisplayed()
     }
+
+    @Test fun earAbChapterPlaysTheQuestionAndExplainsTheTension() {
+        val sound = SilentSound()
+        rule.setContent { NattoApp(sound) }
+        rule.onNodeWithText("Luyện tai").performClick()
+        rule.onNodeWithText("Đã xong 0/7 chương").assertIsDisplayed()
+        rule.onNodeWithText("♯11 trên maj7").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(sound.played.last().startsWith("ear-"))
+        rule.onNodeWithText("Bản nào có ♯11?").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("A").performScrollTo().performClick()
+        rule.onNodeWithText("tension ở", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("♯11 ở đây là màu của Lydian.").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("1/10 câu", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Câu tiếp").performScrollTo().performClick()
+        rule.onNodeWithText("0/10", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun smoothOrPullingIsHeardInATwoFiveOne() {
+        rule.setContent { NattoApp() }
+        rule.onNodeWithText("Luyện tai").performClick()
+        rule.onNodeWithText("Êm hay kéo (ii–V–I)").performScrollTo().performClick()
+        rule.onNodeWithText("Kéo (♭9, ♯9, ♭13)").performScrollTo().performClick()
+        rule.onNodeWithText("Nốt trên cùng:", substring = true).performScrollTo().assertIsDisplayed()
+    }
 }

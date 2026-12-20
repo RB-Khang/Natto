@@ -189,7 +189,32 @@ enum class S(val vi: String, val en: String) {
     PLAY_ALONG("Chơi theo, tay phải", "Play along, right hand"),
     RIGHT_HAND("Tay phải", "Right hand"),
     THUMB_UNDER("ngón cái luồn dưới sang %s", "thumb passes under to %s"),
-    EAR_LEAD("Xướng âm: nhìn nốt rồi nghe, nghe rồi tìm nốt. Đang làm sau phần Đọc.", "Sight-singing: see the note then hear it, hear it then find it. Coming after Read.");
+    EAR_HOME_LEAD("Luyện tai: nghe tension (9, 11, 13, alt) như một nốt màu đặt trên hợp âm 7 bạn đã quen.", "Ear: hear tensions (9, 11, 13, alt) as one colour note on top of a 7th chord you already know."),
+    EAR_HOME_FOOT("Hiện chỉ có piano. Phần nghe trong bản phối nhiều nhạc cụ sẽ có sau.", "Piano only for now. Hearing them inside a full arrangement comes later."),
+    GOAL_TEXT_EAR("Xong khi: %1 câu gần nhất đúng ≥ %2%", "Done when: last %1 questions ≥ %2% right"),
+    E_SEVENTHS("Màu nền hợp âm 7", "The four 7th chords"),
+    E_NINTH("Nốt 9", "The 9th"),
+    E_THIRTEENTH("13 trên hợp âm át", "13 on a dominant"),
+    E_SHARP_ELEVEN("♯11 trên maj7", "♯11 on maj7"),
+    E_ELEVEN("11 trên hợp âm thứ", "11 on a minor chord"),
+    E_SMOOTH_PULL("Êm hay kéo (ii–V–I)", "Smooth or pulling (ii–V–I)"),
+    E_NAME_DOMINANT("Gọi tên tension trên hợp âm át", "Name the tension on a dominant"),
+    E_SEVENTHS_LEAD("Nghe một hợp âm 7 (rải rồi bấm cùng lúc): maj7, 7, m7 hay m7♭5?", "Hear a 7th chord (broken, then together): maj7, 7, m7 or m7♭5?"),
+    E_AB_LEAD("Nghe A rồi B: cùng hợp âm, một bản có thêm một nốt trên cùng. Bản nào có nó?", "Hear A then B: the same chord, one has an extra note on top. Which one?"),
+    E_SMOOTH_PULL_LEAD("Nghe ii–V–I. Hợp âm V có một tension trên cùng: êm (9, 13) hay kéo, muốn giải quyết (♭9, ♯9, ♭13)?", "Hear a ii–V–I. The V has a tension on top: smooth (9, 13) or pulling, wanting to resolve (♭9, ♯9, ♭13)?"),
+    E_NAME_DOMINANT_LEAD("Nghe ii–V–I. Tension trên hợp âm V là nốt nào? Nghe nốt trên cùng đi về đâu.", "Hear a ii–V–I. Which tension is on the V? Follow where the top note goes."),
+    HEAR_LOOP_251("Nghe lại cả vòng", "Hear the progression again"),
+    WHICH_HAS_IT("Bản nào có %s?", "Which one has the %s?"),
+    SMOOTH("Êm (9, 13)", "Smooth (9, 13)"),
+    PULL("Kéo (♭9, ♯9, ♭13)", "Pulling (♭9, ♯9, ♭13)"),
+    NOT_QUITE("Chưa đúng", "Not quite"),
+    TENSION_IN("tension ở %s", "the tension is in %s"),
+    WITH_TENSION("Có %s", "With %s"),
+    WITHOUT_TENSION("Không %s", "Without %s"),
+    TENSION_FROM_MODE("%1 ở đây là màu của %2.", "%1 here is the colour of %2."),
+    TENSION_GOES("Nốt trên cùng: %1 của %2.", "Top note: %1 of %2."),
+    PULL_WHY("Nốt kéo cách đích nửa cung, nên tai muốn nó đi tiếp.", "A pulling note sits a half step from its target, so the ear wants it to move."),
+    SMOOTH_WHY("Nốt êm đã nằm yên trong gam của hợp âm sau, không cần đi đâu gấp.", "A smooth note already belongs to the next chord's scale; it is in no hurry.");
 
     fun of(lang: Lang): String = if (lang == Lang.VI) vi else en
 }

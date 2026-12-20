@@ -113,6 +113,13 @@ class StaffSnapshotTest {
         save("chords-quality.png")
     }
 
+    @Config(qualifiers = "w390dp-h1300dp-xhdpi")
+    @Test fun earAnswered() {
+        rule.setContent { Screen { EarChapterScreen(dev.natto.core.EarChapter.EAR_NAME_DOMINANT, onBack = {}, onNext = {}) } }
+        rule.onNodeWithText("♭9").performClick()
+        save("ear-answered.png")
+    }
+
     @Config(qualifiers = "w390dp-h1100dp-xhdpi")
     @Test fun ladder() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder.png") }
 
