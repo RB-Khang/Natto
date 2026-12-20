@@ -143,6 +143,7 @@ class AppTest {
         val sound = SilentSound()
         rule.setContent { NattoApp(sound) }
         rule.onNodeWithText("Hợp âm").performClick()
+        rule.onNodeWithText("Từ hợp âm sang gam").performScrollTo().performClick()
         rule.onNodeWithText("Bấm cả khối thành chơi từng nốt.").assertIsDisplayed()
         rule.onNodeWithContentDescription("G, V").performClick()
         assertEquals("theory-block-G", sound.played.last())
@@ -212,5 +213,41 @@ class AppTest {
             rule.onNodeWithContentDescription("Đô, C4").performScrollTo().performClick()
         assertEquals("melody", sound.played.last())               // played back once read
         rule.onNodeWithText("Câu tiếp").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test fun chordChaptersListAndIntervalsAreNamed() {
+        val sound = SilentSound()
+        rule.setContent { NattoApp(sound) }
+        rule.onNodeWithText("Hợp âm").performClick()
+        rule.onNodeWithText("Đã xong 0/5 chương").assertIsDisplayed()
+        rule.onNodeWithText("Quãng 3 và 5").performClick()
+        rule.waitForIdle()
+        assertTrue(sound.played.last().startsWith("nameit"))                         // heard as it appears
+        rule.onNodeWithText("5 đúng").performScrollTo().performClick()
+        rule.onNodeWithText("1/12 câu", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("nửa cung", substring = true).performScrollTo().assertIsDisplayed()   // how it's built
+    }
+
+    @Test fun aChordIsFoundKeyByKeyThenChecked() {
+        val sound = SilentSound()
+        rule.setContent { NattoApp(sound) }
+        rule.onNodeWithText("Hợp âm").performClick()
+        rule.onNodeWithText("Tìm hợp âm ba trên phím").performClick()
+        rule.onNodeWithContentDescription("Đô, C4").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Mi, E4").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Mi, E4").performScrollTo().performClick()     // unselect
+        rule.onNodeWithText("Đang chọn: C").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Kiểm tra").performScrollTo().performClick()
+        rule.onNodeWithText("1/10 câu", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(" = ", substring = true).performScrollTo().assertIsDisplayed()   // "F = Fa – La – Đô"
+    }
+
+    @Test fun anArpeggioIsPlayedFromTheName() {
+        rule.setContent { NattoApp() }
+        rule.onNodeWithText("Hợp âm").performClick()
+        rule.onNodeWithText("Arpeggio từ tên hợp âm").performScrollTo().performClick()
+        rule.onNodeWithText("0/4 nốt · bấm nhầm 0").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription("Đô thăng, C♯4").performScrollTo().performClick()   // no triad here starts on C♯
+        rule.onNodeWithText("0/4 nốt · bấm nhầm 1").performScrollTo().assertIsDisplayed()
     }
 }

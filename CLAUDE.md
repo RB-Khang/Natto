@@ -50,6 +50,10 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `Reading.kt` - the note-reading drill: ranges (treble C4–A5, bass E2–E4 naturals), `next` (never
     the same note twice), landmark hint (`Clef.nearestLandmark`), `score` (ghost landmark + the note),
     `isRightKey` (keyboard answer by pitch class), `keyboardLow` (C4 / C3).
+  - `Chords.kt` - `spelled` (letter steps + semitones), `Interval` (3 thứ/trưởng, 4, 5), `ChordQuality`
+    (major/minor/dim, maj7/7/m7), `Chord` (spelled stacked 3rds, pitch classes, arpeggio classes),
+    `ChordChapter` (5: intervals, qualities, find triads, find 7ths, arpeggios) + goals, `Chords`
+    (roots C–B + B♭ E♭, `nextInterval`, `nextChord` per chapter, phrases), `ChordCourse.ORDER`.
   - `Theory.kt` - F-4: `TheoryChord` (piece 1's C G Am F at keyboard roots C4 G3 A3 F4: arpeggio,
     up-down + fingers, scale = chord tones 1 3 5 8 + fill-ins, thumb-under, `bridge` modes),
     `changedDegree`, immutable `PlayAlong` (next key lit, wrong keys counted); F-5: `ColourLesson`
@@ -70,10 +74,11 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
   - `ColourUi.kt` - Mode mới (F-5): Nghe → Đổi nốt (A/B the vamp with the colour vs reference note,
     keyboard with the colour key lit and the reference black key grey, the chord that holds it) →
     Đặt tên (marks the mode met) → Phòng mode. No improvising. Each step starts at the top.
-  - `TheoryUi.kt` - Hợp âm tab (F-4 for now, I–V–vi–IV in C): chord tabs (block then broken),
-    arpeggio on a staff with fingers, keyboard with degree circles (filled = chord, dashed = fill-in) +
-    RH fingering, bridge rows (tap = scale over drone), Nghe cả vòng, Chơi theo (lights the arpeggio
-    key by key, counts wrong keys). To be rebuilt as chord chapters (construction → keyboard → arpeggio).
+  - `ChordsUi.kt` - Hợp âm tab: `ChordsHome` (5 chapters via `ChapterRow`, then the explore page),
+    `NameItScreen` (lit keys + heard → name the interval / quality, how it's built), `FindChordScreen`
+    (chord name → toggle keys by pitch class → Kiểm tra), `ArpeggioScreen` (name → 1-3-5-8 unlit).
+  - `TheoryUi.kt` - "Từ hợp âm sang gam" explore page (old F-4, no goal): chord tabs, arpeggio staff
+    with fingers, scale = chord + fill-ins on the keyboard, bridge to modes, Chơi theo.
   - `ModesUi.kt` - Phòng mode (F-7) per mode (root chips; hear it; colour note vs its reference; the 7 chords with an
     orange dot on those holding the colour note, tap to hear; the scale on a staff with its key
     signature, colour note in persimmon, degrees under it; signature chord vs its twin (only the
@@ -133,7 +138,7 @@ Be Vietnam Pro (UI). Touch targets ≥ 44 dp, nothing under 12 sp, no emoji.
 3. ✅ Rhythm chapters (values, tapping ×5) and melody chapters (0.7.0). Snapshots: `rhythm-tap.png`,
    `rhythm-values.png`, `read-melody.png`. Tap grading not yet tried on a phone. Not yet: tempo
    choice, tuplet brackets, grand staff, line wrapping.
-4. Hợp âm chapters: intervals → triads/7ths → find the chord on the keyboard → arpeggio (reuse F-4).
+4. ✅ Hợp âm chapters (0.8.0): intervals → qualities → find triads → find 7ths → arpeggios.
 5. Luyện tai = sight-singing (see → hear, hear → find on the staff).
 6. Modes: ✅ ladder (F-6), Mode mới (F-5), Phòng mode (F-7); later "other scales exist" page.
 7. Drums (optional reading of drum notation), later.

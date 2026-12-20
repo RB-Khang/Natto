@@ -19,8 +19,8 @@ android {
         applicationId = "dev.natto.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.7.1"
+        versionCode = 9
+        versionName = "0.8.0"
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }   // the phone + an emulator
     }

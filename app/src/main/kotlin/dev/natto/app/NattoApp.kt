@@ -82,7 +82,7 @@ fun NattoApp(
                 Box(Modifier.padding(inner).fillMaxSize()) {
                     when (tab) {
                         Tab.READ -> ReadingHome()
-                        Tab.CHORDS -> TheoryScreen()
+                        Tab.CHORDS -> ChordsHome()
                         Tab.MODES -> ModesScreen()
                         Tab.EAR -> EarScreen()
                     }

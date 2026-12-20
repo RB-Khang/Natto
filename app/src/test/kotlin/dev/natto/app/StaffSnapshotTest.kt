@@ -103,6 +103,16 @@ class StaffSnapshotTest {
     @Config(qualifiers = "w390dp-h1000dp-xhdpi")
     @Test fun melody() { rule.setContent { Screen { ChapterScreen(dev.natto.core.ReadingChapter.TREBLE_MELODY, onBack = {}, onNext = {}) } }; save("read-melody.png") }
 
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    @Test fun chordsHome() { rule.setContent { Screen { ChordsHome() } }; save("chords-home.png") }
+
+    @Config(qualifiers = "w390dp-h1000dp-xhdpi")
+    @Test fun chordQuality() {
+        rule.setContent { Screen { ChordsHome() } }
+        rule.onNodeWithText("Hợp âm ba: trưởng, thứ, giảm").performClick()
+        save("chords-quality.png")
+    }
+
     @Config(qualifiers = "w390dp-h1100dp-xhdpi")
     @Test fun ladder() { rule.setContent { Screen { ModesScreen() } }; save("f6-ladder.png") }
 

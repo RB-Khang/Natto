@@ -58,7 +58,7 @@ import dev.natto.core.changedDegree
  * change one fill-in). "Chơi theo" lights the arpeggio key by key and counts wrong keys.
  */
 @Composable
-fun TheoryScreen() {
+fun TheoryScreen(onBack: (() -> Unit)? = null) {
     val lang = LocalLang.current
     val sound = LocalSound.current
     var chordIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -82,9 +82,12 @@ fun TheoryScreen() {
     }
 
     Column(Modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-            Text("I – V – vi – IV · C G Am F", style = MaterialTheme.typography.titleMedium)
-            Text(t(S.THEORY_SUB), style = MaterialTheme.typography.labelMedium, color = Ink.muted)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) IconButton(onClick = { sound.stop(); onBack() }) { Icon(painterResource(R.drawable.ic_back), contentDescription = t(S.BACK), tint = Ink.ink) }
+            Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                Text(t(S.EXPLORE_SCALE), style = MaterialTheme.typography.titleMedium)
+                Text("I – V – vi – IV · C G Am F · " + t(S.THEORY_SUB), style = MaterialTheme.typography.labelMedium, color = Ink.muted)
+            }
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),

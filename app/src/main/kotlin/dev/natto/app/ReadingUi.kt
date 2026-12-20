@@ -46,6 +46,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.natto.core.Answer
 import dev.natto.core.Chapters
+import dev.natto.core.ChordChapter
+import dev.natto.core.ChordCourse
 import dev.natto.core.Clef
 import dev.natto.core.Course
 import dev.natto.core.Melodies
@@ -86,14 +88,19 @@ fun RhythmChapter.title(lang: Lang): String = when (this) {
     RhythmChapter.TAP_THREE -> S.R_TAP_THREE
 }.of(lang)
 
-/** A chapter id of the course → its title and finish line. */
+/** A chapter id (Đọc or Hợp âm) → its title, finish line, number in its course and the next one. */
 fun chapterTitle(id: String, lang: Lang): String =
-    ReadingChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: RhythmChapter.valueOf(id).title(lang)
+    ReadingChapter.entries.firstOrNull { it.name == id }?.title(lang) ?: RhythmChapter.entries.firstOrNull { it.name == id }?.title(lang)
+        ?: ChordChapter.valueOf(id).title(lang)
+
+fun chapterNumber(id: String): Int = if (id in ChordCourse.ORDER) ChordCourse.number(id) else Course.number(id)
+fun chapterNext(id: String): String? = if (id in ChordCourse.ORDER) ChordCourse.next(id) else Course.next(id)
 
 fun chapterGoal(id: String, lang: Lang): String {
     val rc = RhythmChapter.entries.firstOrNull { it.name == id }
-    val g = rc?.goal ?: ReadingChapter.valueOf(id).goal
-    val template = when { rc == null -> S.GOAL_TEXT; rc.isTap -> S.GOAL_TEXT_TAP; else -> S.GOAL_TEXT_Q }
+    val cc = ChordChapter.entries.firstOrNull { it.name == id }
+    val g = rc?.goal ?: cc?.goal ?: ReadingChapter.valueOf(id).goal
+    val template = when { cc != null -> S.GOAL_TEXT_Q; rc == null -> S.GOAL_TEXT; rc.isTap -> S.GOAL_TEXT_TAP; else -> S.GOAL_TEXT_Q }
     return template.of(lang).replace("%1", "${g.window}").replace("%2", "${(g.accuracy * 100).toInt()}")
         .replace("%3", seconds(g.avgMs, lang)).replace("%4", "${Math.round(g.window * g.accuracy)}")
 }
@@ -141,34 +148,39 @@ fun ReadingHome() {
         Course.ORDER.forEachIndexed { i, id ->
             if (i == 0 || sectionOf(id) != sectionOf(Course.ORDER[i - 1]))
                 Text(t(sectionOf(id)), style = MaterialTheme.typography.titleMedium, color = Ink.inkSoft, modifier = Modifier.padding(top = 8.dp))
-            val isDone = id in done
-            val isNext = id == next
-            val shape = RoundedCornerShape(14.dp)
-            val title = chapterTitle(id, lang)
-            val desc = "${t(S.CHAPTER)} ${i + 1}: $title"
-            Row(
-                Modifier.fillMaxWidth().background(if (isNext) Ink.persimmonTint else Ink.card, shape)
-                    .border(if (isNext) 2.dp else 1.dp, if (isNext) Ink.persimmon else Ink.hairline, shape)
-                    .clickable(role = Role.Button) { openId = id }
-                    .semantics(mergeDescendants = true) { contentDescription = desc }
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Box(Modifier.size(36.dp).background(if (isDone) Ink.done else if (isNext) Ink.persimmon else Ink.paperDeep, CircleShape),
-                    contentAlignment = Alignment.Center) {
-                    if (isDone) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Ink.card, modifier = Modifier.size(18.dp))
-                    else Text("${i + 1}", style = MaterialTheme.typography.titleMedium, color = if (isNext) Ink.card else Ink.inkSoft)
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(title, style = MaterialTheme.typography.titleMedium)
-                    Text(if (isDone) t(S.CHAPTER_DONE) else chapterGoal(id, lang), style = MaterialTheme.typography.labelMedium,
-                        color = if (isDone) Ink.done else Ink.muted)
-                }
-                Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = Ink.muted)
-            }
+            ChapterRow(i + 1, id, id in done, id == next) { openId = id }
         }
         Text(t(S.READ_HOME_FOOT), style = MaterialTheme.typography.bodyMedium, color = Ink.muted)
         Spacer(Modifier.size(8.dp))
+    }
+}
+
+/** One chapter in a list: its number (a tick when done), title and finish line; the next one outlined. */
+@Composable
+fun ChapterRow(number: Int, id: String, isDone: Boolean, isNext: Boolean, onOpen: () -> Unit) {
+    val lang = LocalLang.current
+    val shape = RoundedCornerShape(14.dp)
+    val title = chapterTitle(id, lang)
+    val desc = "${t(S.CHAPTER)} $number: $title"
+    Row(
+        Modifier.fillMaxWidth().background(if (isNext) Ink.persimmonTint else Ink.card, shape)
+            .border(if (isNext) 2.dp else 1.dp, if (isNext) Ink.persimmon else Ink.hairline, shape)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .semantics(mergeDescendants = true) { contentDescription = desc }
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(36.dp).background(if (isDone) Ink.done else if (isNext) Ink.persimmon else Ink.paperDeep, CircleShape),
+            contentAlignment = Alignment.Center) {
+            if (isDone) Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = Ink.card, modifier = Modifier.size(18.dp))
+            else Text("$number", style = MaterialTheme.typography.titleMedium, color = if (isNext) Ink.card else Ink.inkSoft)
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(if (isDone) t(S.CHAPTER_DONE) else chapterGoal(id, lang), style = MaterialTheme.typography.labelMedium,
+                color = if (isDone) Ink.done else Ink.muted)
+        }
+        Icon(painterResource(R.drawable.ic_chevron), contentDescription = null, tint = Ink.muted)
     }
 }
 
@@ -187,7 +199,7 @@ fun ChapterFrame(id: String, progress: GoalProgress, unit: S, onBack: () -> Unit
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { sound.stop(); onBack() }) { Icon(painterResource(R.drawable.ic_back), contentDescription = t(S.BACK), tint = Ink.ink) }
             Column(Modifier.weight(1f)) {
-                Text("${t(S.CHAPTER)} ${Course.number(id)}", style = MaterialTheme.typography.labelMedium, color = Ink.muted)
+                Text("${t(S.CHAPTER)} ${chapterNumber(id)}", style = MaterialTheme.typography.labelMedium, color = Ink.muted)
                 Text(chapterTitle(id, lang), style = MaterialTheme.typography.titleLarge)
             }
         }
@@ -200,7 +212,7 @@ fun ChapterFrame(id: String, progress: GoalProgress, unit: S, onBack: () -> Unit
             if (done) {
                 Button(onClick = { sound.stop(); onNext() }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Ink.done)) {
-                    Text(if (Course.next(id) != null) t(S.NEXT_CHAPTER) else t(S.BACK_TO_CHAPTERS))
+                    Text(if (chapterNext(id) != null) t(S.NEXT_CHAPTER) else t(S.BACK_TO_CHAPTERS))
                 }
             }
         }
