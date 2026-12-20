@@ -46,6 +46,7 @@ import dev.natto.core.Band
 import dev.natto.core.ChordChapter
 import dev.natto.core.ColourLesson
 import dev.natto.core.Curriculum
+import dev.natto.core.Drill
 import dev.natto.core.EarChapter
 import dev.natto.core.Figure
 import dev.natto.core.Lesson
@@ -97,6 +98,7 @@ fun ChapterHost(id: String, onBack: () -> Unit, onNext: () -> Unit) {
         cc != null -> ChordChapterScreen(cc, onBack, onNext)
         ec != null -> EarChapterScreen(ec, onBack, onNext)
         rd != null -> ChapterScreen(rd, onBack, onNext)
+        id in DRILL_IDS -> DrillScreen(Drill.valueOf(id), onBack, onNext)
         mode != null -> ColourLessonScreen(ColourLesson(mode), onBack = onBack, onRoom = { _, _ -> onNext() })
         else -> ComingSoon(id, onBack)
     }
@@ -424,13 +426,8 @@ private fun PracticeStep(l: Lesson, s: NattoState, lang: Lang, onChapter: (Strin
 fun PracticeHome() {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val groups = remember {
-        listOf(
-            S.GROUP_NOTES to ReadingChapter.entries.map { it.name },
-            S.GROUP_RHYTHM to RhythmChapter.entries.map { it.name },
-            S.GROUP_CHORDS to ChordChapter.entries.map { it.name },
-            S.GROUP_MODES to Curriculum.MODE_NEW.keys.toList(),
-            S.GROUP_EAR to EarChapter.entries.map { it.name },
-        )
+        listOf(S.GROUP_NOTES, S.GROUP_RHYTHM, S.GROUP_CHORDS, S.GROUP_MODES, S.GROUP_EAR)
+            .map { g -> g to Curriculum.PRACTICE_ORDER.filter { practiceGroup(it) == g } }
     }
     open?.let { id ->
         val group = groups.first { id in it.second }.second
@@ -451,6 +448,17 @@ fun PracticeHome() {
         }
         Spacer(Modifier.size(16.dp))
     }
+}
+
+private val DRILL_IDS = Drill.entries.map { it.name }.toSet()
+
+/** Luyện's five groups: notes (reading, keys, lead sheets), rhythm, chords, modes, ear. */
+fun practiceGroup(id: String): S = when {
+    RhythmChapter.entries.any { it.name == id } -> S.GROUP_RHYTHM
+    EarChapter.entries.any { it.name == id } || id == "EAR_CADENCE" || id == "MAJOR_MINOR" -> S.GROUP_EAR
+    id.startsWith("MODE_") || id == "NAME_MODE" -> S.GROUP_MODES
+    ReadingChapter.entries.any { it.name == id } || id in setOf("KEY_NAMES", "KEY_MELODY", "LEAD_SHEET") -> S.GROUP_NOTES
+    else -> S.GROUP_CHORDS
 }
 
 // ─── Tra cứu: the tools you consult ────────────────────────────────────────────────────────────

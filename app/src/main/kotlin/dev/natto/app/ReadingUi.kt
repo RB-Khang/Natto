@@ -69,6 +69,7 @@ import dev.natto.core.ReadingChapter
 import dev.natto.core.ReadingQuestion
 import dev.natto.core.Score
 import dev.natto.core.StaffNote
+import dev.natto.core.spell
 import kotlinx.coroutines.delay
 
 /** Solfège names beside the letters: many Vietnamese learners first met notes as Đô–Rê–Mi. */
@@ -80,6 +81,7 @@ fun ReadingChapter.title(lang: Lang): String {
         ReadingChapter.TREBLE_LANDMARKS, ReadingChapter.BASS_LANDMARKS -> "${S.LANDMARKS.of(lang)} · $clefName"
         ReadingChapter.TREBLE_GROUPS, ReadingChapter.BASS_GROUPS -> "${S.GROUPS.of(lang)} · $clefName"
         ReadingChapter.TREBLE_MELODY, ReadingChapter.BASS_MELODY -> "${S.MELODY.of(lang)} · $clefName"
+        ReadingChapter.ACCIDENTALS, ReadingChapter.KEY_READING -> PLANNED_TITLES.getValue(name).let { if (lang == Lang.VI) it.first else it.second }
         else -> "$clefName ${notes.first()}–${notes.last()}"
     }
 }
@@ -100,7 +102,7 @@ fun chapterTitle(id: String, lang: Lang): String =
         ?: Curriculum.MODE_NEW[id]?.let { "${S.COLOUR_NEW.of(lang)} · ${it.label(lang)}" }
         ?: PLANNED_TITLES[id]?.let { if (lang == Lang.VI) it.first else it.second } ?: id
 
-/** Names of the practice drills planned in v2 and not built yet (shown as "Đang làm"). */
+/** Names of the v2 drills (those still planned show "Đang làm"). */
 val PLANNED_TITLES: Map<String, Pair<String, String>> = mapOf(
     "KEY_NAMES" to ("Tên phím" to "Key names"), "ACCIDENTALS" to ("Dấu thăng, giáng" to "Sharps and flats"),
     "TAP_SYNC" to ("Gõ nhịp: đảo phách" to "Tap: syncopation"), "TAP_SWING" to ("Gõ nhịp: swing" to "Tap: swing"),
@@ -125,6 +127,10 @@ fun chapterNext(id: String): String? = when (id) {
 fun chapterGoal(id: String, lang: Lang): String {
     if (id in Curriculum.MODE_NEW) return S.GOAL_MODE_NEW.of(lang)
     if (id in Curriculum.PLANNED) return S.DRILL_SOON.of(lang)
+    dev.natto.core.Drill.entries.firstOrNull { it.name == id }?.let { d ->
+        return (if (d.timed) S.GOAL_TEXT_Q else S.GOAL_TEXT_EAR).of(lang).replace("%1", "${d.goal.window}").replace("%2", "${(d.goal.accuracy * 100).toInt()}")
+            .replace("%3", seconds(d.goal.avgMs, lang))
+    }
     val rc = RhythmChapter.entries.firstOrNull { it.name == id }
     val cc = ChordChapter.entries.firstOrNull { it.name == id }
     val ec = EarChapter.entries.firstOrNull { it.name == id }
@@ -294,12 +300,13 @@ fun ChapterScreen(ch: ReadingChapter, onBack: () -> Unit, onNext: () -> Unit) {
     var answers by remember(ch) { mutableStateOf(listOf<Answer>()) }
     var round by remember(ch) { mutableIntStateOf(0) }                    // a new question each round
     var lastNote by remember(ch) { mutableStateOf<Pitch?>(null) }          // never the same note twice in a row
+    val key = remember(ch, round) { dev.natto.core.KeySignature(ch.keys.random()) }
     // Notes with their written value: quarters for single notes and groups, real rhythm for melodies.
     val written = remember(ch, round) {
         when {
             ch.melody -> Melodies.next(ch.pitches)
             ch.chunk == 1 -> listOf(Chapters.nextNote(ch, store.state.value.misses, lastNote) to Duration.QUARTER)
-            else -> Chapters.nextGroup(ch).map { it to Duration.QUARTER }
+            else -> Chapters.nextGroup(ch).map { key.spell(it) to Duration.QUARTER }
         }
     }
     val notes = written.map { it.first }
@@ -332,6 +339,9 @@ fun ChapterScreen(ch: ReadingChapter, onBack: () -> Unit, onNext: () -> Unit) {
     }
 
     ChapterFrame(ch.name, progress, S.UNIT_NOTE, onBack, onNext) {
+        if (ch.keys != listOf(0)) KEY_TONICS[key.fifths]?.let { tonic ->
+            Text("${t(S.IN_KEY)} ${tx(dev.natto.core.Names.key(tonic, false))}", style = MaterialTheme.typography.titleMedium, color = Ink.persimmonDeep)
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(t(S.HINT), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Switch(checked = hint, onCheckedChange = { on -> store.update { it.copy(readingHint = on) } },
@@ -341,7 +351,7 @@ fun ChapterScreen(ch: ReadingChapter, onBack: () -> Unit, onNext: () -> Unit) {
         Box(Modifier.fillMaxWidth().background(Ink.card, shape).border(1.dp, Ink.hairline, shape).padding(vertical = 12.dp),
             contentAlignment = Alignment.Center) {
             Box(Modifier.horizontalScroll(rememberScrollState())) {
-                StaffView(score(ch, written, index, results, hint), description = staffDescription(ch, notes, finished), space = 12.dp)
+                StaffView(score(ch, written, index, results, hint).copy(key = key), description = staffDescription(ch, notes, finished), space = 12.dp)
             }
         }
         Text(when {
@@ -372,6 +382,9 @@ fun ChapterScreen(ch: ReadingChapter, onBack: () -> Unit, onNext: () -> Unit) {
         }
     }
 }
+
+/** Major keys by signature, for "Giọng Sol trưởng" over a staff. */
+val KEY_TONICS: Map<Int, Pitch> = mapOf(-3 to "Eb4", -2 to "Bb4", -1 to "F4", 0 to "C4", 1 to "G4", 2 to "D4", 3 to "A4").mapValues { Pitch.parse(it.value) }
 
 /** The goal on top: "14/20 nốt · đúng 93% · 2,4 giây/nốt", a bar filling to the window, green when done. */
 @Composable

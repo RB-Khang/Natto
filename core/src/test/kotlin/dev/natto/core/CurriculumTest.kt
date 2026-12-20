@@ -45,7 +45,10 @@ class CurriculumTest {
 
     @Test fun `every built chapter is the practice of exactly one lesson`() {
         if (all.isEmpty()) return
-        Curriculum.BUILT.forEach { c -> assertEquals(1, all.count { c in it.practice }, "chapter $c") }
+        Curriculum.BUILT.forEach { c ->
+            val n = all.count { c in it.practice }
+            if (c in Curriculum.SHARED) assertTrue(n >= 1, "chapter $c") else assertEquals(1, n, "chapter $c")
+        }
     }
 
     @Test fun `notation parses dots, triplets, ties, rests, chords`() {

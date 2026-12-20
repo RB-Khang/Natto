@@ -31,7 +31,9 @@ data class GoalProgress(val goal: Goal, val answered: Int, val right: Int, val a
  * short groups of notes read left to right (the step from single notes to melodies), and last
  * two-bar melodies with rhythm. [Course] puts the rhythm chapters before the melodies.
  */
-enum class ReadingChapter(val clef: Clef, val notes: List<String>, val chunk: Int, val goal: Goal, val melody: Boolean = false) {
+enum class ReadingChapter(val clef: Clef, val notes: List<String>, val chunk: Int, val goal: Goal, val melody: Boolean = false,
+                          /** Key signatures a question is drawn in (fifths); notes take the signature's ♯/♭ (KEY_READING, 4.3). */
+                          val keys: List<Int> = listOf(0)) {
     TREBLE_LANDMARKS(Clef.TREBLE, listOf("C4", "G4", "C5"), 1, Goal(10, avgMs = 3000)),
     TREBLE_LOW(Clef.TREBLE, range("C4", "G4"), 1, Goal(20, avgMs = 2500)),
     TREBLE_OCTAVE(Clef.TREBLE, range("C4", "C5"), 1, Goal(20, avgMs = 2500)),
@@ -41,6 +43,10 @@ enum class ReadingChapter(val clef: Clef, val notes: List<String>, val chunk: In
     TREBLE_GROUPS(Clef.TREBLE, range("C4", "C5"), 4, Goal(32, avgMs = 2000)),
     BASS_GROUPS(Clef.BASS, range("G2", "G3"), 4, Goal(32, avgMs = 2000)),
     /** Câu giai điệu: two bars with rhythm (see [Melodies]); they come after the rhythm chapters in [Course]. */
+    /** 1.7: sharps and flats on the staff, treble C4–C5 (no E♯/B♯/C♭/F♭), mixed with naturals. */
+    ACCIDENTALS(Clef.TREBLE, range("C4", "C5") + listOf("C#4", "Db4", "D#4", "Eb4", "F#4", "Gb4", "G#4", "Ab4", "A#4", "Bb4", "C#5"), 1, Goal(20, avgMs = 3000)),
+    /** 4.3: groups of 4 read in G, D, F or B♭; the signature changes the notes, not the staff. */
+    KEY_READING(Clef.TREBLE, range("C4", "C5"), 4, Goal(32, avgMs = 2500), keys = listOf(1, 2, -1, -2)),
     TREBLE_MELODY(Clef.TREBLE, range("C4", "C5"), 0, Goal(32, avgMs = 2000), melody = true),
     BASS_MELODY(Clef.BASS, range("G2", "G3"), 0, Goal(32, avgMs = 2000), melody = true);
 
@@ -52,6 +58,9 @@ private fun range(from: String, to: String): List<String> {
     val a = Pitch.parse(from).diatonic; val b = Pitch.parse(to).diatonic
     return (a..b).map { Pitch(Letter.entries[it % 7], 0, it / 7).name }
 }
+
+/** A natural as the key signature writes it (F → F♯ in G). */
+fun KeySignature.spell(p: Pitch): Pitch = Pitch(p.letter, alterOf(p.letter), p.octave)
 
 object Chapters {
     /**

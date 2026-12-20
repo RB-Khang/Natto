@@ -265,7 +265,15 @@ enum class S(val vi: String, val en: String) {
     TENSION_FROM_MODE("%1 ở đây là màu của %2.", "%1 here is the colour of %2."),
     TENSION_GOES("Nốt trên cùng: %1 của %2.", "Top note: %1 of %2."),
     PULL_WHY("Nốt kéo cách đích nửa cung, nên tai muốn nó đi tiếp.", "A pulling note sits a half step from its target, so the ear wants it to move."),
-    SMOOTH_WHY("Nốt êm đã nằm yên trong gam của hợp âm sau, không cần đi đâu gấp.", "A smooth note already belongs to the next chord's scale; it is in no hurry.");
+    SMOOTH_WHY("Nốt êm đã nằm yên trong gam của hợp âm sau, không cần đi đâu gấp.", "A smooth note already belongs to the next chord's scale; it is in no hurry."),
+    IN_KEY("Giọng", "Key of"),
+    HEAR_RESULT("Nghe", "Hear it"),
+    PROG_STEP("Hợp âm %1/%2", "Chord %1/%2"),
+    PROG_SCORE("Đúng ngay lần đầu: %1/%2", "Right first time: %1/%2"),
+    TRY_CHORD_AGAIN("Chưa đúng, bấm lại", "Not yet, try again"),
+    NEXT_CHORD("Hợp âm tiếp", "Next chord"),
+    MOVED("Bạn dời %1 nửa cung", "You moved %1 half steps"),
+    CLEAR_KEYS("Bỏ chọn", "Clear");
 
     fun of(lang: Lang): String = if (lang == Lang.VI) vi else en
 }
