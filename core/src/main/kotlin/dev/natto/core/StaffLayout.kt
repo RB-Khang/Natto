@@ -13,6 +13,8 @@ data class StaffNote(
     val chord: String? = null,
     val mark: Mark = Mark.NONE,
     val label: String? = null,          // a small word under the note (degree, finger, "+1")
+    /** A mark for single heads of a chord (a drum chord: kick and snare graded, the hi-hat not). */
+    val headMarks: Map<Pitch, Mark> = emptyMap(),
 ) {
     enum class Mark { NONE, CURRENT, COLOUR, GHOST, RIGHT, WRONG }
     companion object {
@@ -35,7 +37,8 @@ data class LaidOut(
     val lowest: Int, val highest: Int,                  // staff positions used (for the view's height)
 )
 
-data class LaidHead(val position: Int, val accidental: Int?, val accidentalX: Double)
+/** [cross] = an x notehead (cymbals on the percussion clef); [mark] overrides the note's mark for this head. */
+data class LaidHead(val position: Int, val accidental: Int?, val accidentalX: Double, val cross: Boolean = false, val mark: StaffNote.Mark? = null)
 
 data class LaidNote(
     val index: Int,
@@ -62,7 +65,8 @@ data class LaidNote(
  * - accidentals: shown when a note differs from what the key signature (or an earlier
  *   accidental on the same letter and octave in this bar) says; barlines reset them;
  * - beams: consecutive eighths/sixteenths inside one beat (one quarter) share a beam;
- * - spacing grows with the note value; an accidental takes extra room in front.
+ * - spacing grows with the note value; an accidental takes extra room in front;
+ * - percussion clef: one voice, every stem up, no accidentals, cymbals as x heads.
  */
 object Engraver {
     const val HEAD_W = 1.18                 // a black notehead's width in staff spaces (Bravura)
@@ -105,13 +109,15 @@ object Engraver {
             }
         }
 
+        val drums = score.clef == Clef.PERCUSSION
         score.notes.forEachIndexed { i, n ->
             val heads = n.pitches.sortedBy { it.diatonic }.map { p ->
                 val pos = score.clef.position(p)
+                if (drums) return@map LaidHead(pos, null, 0.0, cross = Drum.at(pos)?.cross == true, mark = n.headMarks[p])
                 val expected = inBar[p.letter to p.octave] ?: sig.alterOf(p.letter)
                 val acc = if (p.alter != expected) p.alter else null
                 if (acc != null) inBar[p.letter to p.octave] = p.alter
-                LaidHead(pos, acc, 0.0)
+                LaidHead(pos, acc, 0.0, mark = n.headMarks[p])
             }
             val accRoom = if (heads.any { it.accidental != null }) 1.1 else 0.0
             val headX = x + accRoom
@@ -120,7 +126,7 @@ object Engraver {
             positions.forEach { lo = minOf(lo, it); hi = maxOf(hi, it) }
             val ledgers = positions.flatMap { score.clef.ledgerLines(it) }.distinct().sorted()
             val avg = if (positions.isEmpty()) 4.0 else positions.average()
-            val stemUp = avg < 4
+            val stemUp = drums || avg < 4
             notes += LaidNote(i, headX, laidHeads, ledgers, n.rest, n.duration, stemUp,
                 stemEnd = if (positions.isEmpty()) 4.0 else if (stemUp) (positions.max() + STEM).toDouble() else (positions.min() - STEM).toDouble(),
                 beamGroup = groupOf[i].takeIf { it >= 0 },
@@ -139,7 +145,7 @@ object Engraver {
         val fixed = notes.map { n ->
             val g = n.beamGroup?.let { byGroup.getValue(it) } ?: return@map n
             val all = g.flatMap { m -> m.heads.map { it.position } }
-            val up = all.average() < 4
+            val up = drums || all.average() < 4
             n.copy(stemUp = up, stemEnd = if (up) (all.max() + STEM).toDouble() else (all.min() - STEM).toDouble())
         }
         fixed.forEach { lo = minOf(lo, it.stemEnd.toInt()); hi = maxOf(hi, it.stemEnd.toInt()) }

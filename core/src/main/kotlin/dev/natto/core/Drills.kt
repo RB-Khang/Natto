@@ -25,7 +25,9 @@ enum class Drill(val goal: Goal) {
     NEAREST_VOICING(Goal(8, accuracy = 0.8, avgMs = Int.MAX_VALUE)),
     MODE_FROM_HOME(Goal(12, avgMs = 6000)),
     NAME_MODE(Goal(12, avgMs = 7000)),
-    MODE_FOR_CHORD(Goal(12, avgMs = 7000));
+    MODE_FOR_CHORD(Goal(12, avgMs = 7000)),
+    DRUM_MAP(Goal(16, avgMs = 3000)),
+    DRUM_COUNT(Goal(10, avgMs = 8000));
 
     /** Untimed drills (ear and multi-step ones) show no seconds in their goal line. */
     val timed: Boolean get() = goal.avgMs < Int.MAX_VALUE
@@ -169,6 +171,46 @@ object Drills {
         Drill.MODE_FROM_HOME -> modeFromHome(r)
         Drill.NAME_MODE -> nameMode(r)
         Drill.MODE_FOR_CHORD -> modeForChord(r)
+        Drill.DRUM_MAP -> drumMap(r)
+        Drill.DRUM_COUNT -> drumCount(r)
+    }
+
+    // ── P8 ─────────────────────────────────────────────────────────────────────────────────────
+
+    private fun drumWhere(d: Drum): Txt = when (d) {
+        Drum.KICK -> Txt("Kick: khe dưới cùng, đạp bằng chân.", "Kick: the bottom space, played with the foot.")
+        Drum.FLOOR_TOM -> Txt("Tom sàn: khe thứ hai, ngay dưới snare.", "Floor tom: the second space, just below the snare.")
+        Drum.SNARE -> Txt("Snare: khe thứ ba, giữa khuông.", "Snare: the third space, the middle of the staff.")
+        Drum.MID_TOM -> Txt("Tom giữa: dòng thứ tư, ngay trên snare.", "Mid tom: the fourth line, just above the snare.")
+        Drum.HIGH_TOM -> Txt("Tom cao: khe trên cùng.", "High tom: the top space.")
+        Drum.RIDE -> Txt("Ride: dấu x nằm trên dòng kẻ trên cùng.", "Ride: an x on the top line.")
+        Drum.HIHAT -> Txt("Hi-hat: dấu x ngay trên khuông.", "Hi-hat: an x just above the staff.")
+        Drum.CRASH -> Txt("Crash: dấu x trên một dòng kẻ phụ, cao nhất.", "Crash: an x on a ledger line, the highest.")
+    }
+
+    /** 8.1: one drum on the staff → which is it (4 chips, the neighbours on the staff first). */
+    private fun drumMap(r: Random): ChoiceItem {
+        val d = Drum.entries.pick(r)
+        val near = Drum.entries.filter { it != d }.sortedBy { abs(it.position - d.position) + r.nextDouble() }.take(3)
+        val opts = Drum.entries.filter { it == d || it in near }
+        val right = opts.indexOf(d)
+        return ChoiceItem(Txt("Nốt này là trống nào?", "Which drum is this?"), opts.map { it.txt }, right,
+            figure = Figure.Staff("${Names.ascii(d.pitch)}:q", clef = Clef.PERCUSSION), listen = Drums.hit(d), explain = drumWhere(d))
+    }
+
+    /** 8.2: a groove on the staff → where does the kick (or snare) fall, counted in eighths. */
+    private fun drumCount(r: Random): ChoiceItem {
+        val pool = (DrumChapter.DRUM_BACKBEAT.bars() + DrumChapter.DRUM_OFFBEAT.bars()).distinct()
+        val bar = pool.pick(r)
+        val d = if (r.nextInt(3) == 0) Drum.SNARE else Drum.KICK
+        val right = Drums.countOf(bar, d)
+        val others = pool.map { Drums.countOf(it, d) }.distinct().filter { it != right }.shuffled(r).take(3)
+        val opts = (others + right).sortedBy { it }
+        val name = d.txt
+        return ChoiceItem(Txt("${name.vi} đánh ở những phách nào?", "Where does the ${name.en.lowercase()} play?"), opts.map { Txt(it, it) }, opts.indexOf(right),
+            figure = Figure.Staff(bar.notation(), clef = Clef.PERCUSSION, time = TimeSig.FOUR_FOUR), listen = Drums.phrase(bar, times = 2),
+            explain = Txt("Đọc dọc theo từng phách: nốt ${if (d == Drum.KICK) "ở khe dưới cùng" else "ở khe giữa"} nằm dưới $right (\"&\" = \"và\", nửa sau của phách).",
+                "Read down each beat: the note ${if (d == Drum.KICK) "in the bottom space" else "in the middle space"} sits under $right (\"&\" = the second half of the beat)."))
     }
 
     private fun <T> List<T>.pick(r: Random): T = this[r.nextInt(size)]

@@ -6,7 +6,8 @@ decisions, **starting with the 2026-12-20 refocus** (no schedule, chapters with 
 pieces, no free play). `docs/design/` (F-*.dc.html, Natto-final.md) is the earlier design: its look
 still holds, its structure (pieces, daily session, scheduler) does not. **v2 (2026-12-20):** the
 theory base and layout in `docs/design/v2/` (CURRICULUM.md, LAYOUT.md, REVIEW.md; screens on the
-design canvas page "V2"): 7 parts, 48 lessons, tabs Học · Luyện · Tra cứu.
+design canvas page "V2"): 7 parts, 48 lessons, tabs Học · Luyện · Tra cứu. Part 8 (drums, 3 lessons)
+added 2026-12-21, not in CURRICULUM.md.
 Vibe-coded like Tofu and Miso: keep it clean and tested, don't over-engineer.
 
 ## Stack
@@ -71,6 +72,14 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     walking bass + ride + comp on 1 and the swung "and" of 2; BALLAD 70 BPM: bass in halves,
     brushes, pad, rolled; STRAIGHT: electric bass, hat + side stick, pad, comp), `Combo.backing`
     (bass, drums, pad: guide tones 3 + 7 only, never the tension), `Combo.keysPart`.
+  - `Drums.kt` - Part 8: `Drum` (kit piece → percussion-clef position, GM key, x head for cymbals:
+    kick F4, floor tom A4, snare C5, toms D5/E5, ride F5, hi-hat G5, crash A5), `DrumBar` (one 4/4 bar
+    on a 16th grid, written per beat at the coarsest value; `groove(kick, snare)` in eighths over hat
+    eighths), `DrumChapter` (DRUM_BACKBEAT, DRUM_OFFBEAT: fixed groove lists), `Drums` (`phrase` on the
+    standard kit, channel 7, count-in = side stick, `only` = what sounds; `grade` = per pad, one
+    latency for both; `countOf` "1 · 3 · 3&"). `Clef.PERCUSSION` engraves with every stem up, no
+    accidentals, x heads; `StaffNote.headMarks` colours single heads. Drills DRUM_MAP (8.1) and
+    DRUM_COUNT (8.2) in `Drills.kt`; `Listen.drums` plays percussion notation on the kit.
   - `Lessons.kt` - the lesson model (`Txt` VI+EN, `Part`, `Band`, `Figure.Staff/Keys/Both`, `Listen`,
     `TryIt`, `Step`, `Lesson`), `Notation` (compact note tokens "[Am]A3+C4:h", "E4:q.~", "R:e", triplets
     "e3"; parse, score, play), `Lessons.parseChord`/`voiceChord`/`phrase`.
@@ -137,6 +146,9 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     "Sang chương tiếp"), `ChapterScreen` (single notes auto-advance when right, a mistake waits for
     Nốt tiếp; groups and melodies read left to right, the real note tapped after each key; a melody
     is played back in time once read).
+  - `DrumUi.kt` - `DrumTapScreen`: groove on the drum staff ("×2"), Kick pad left / Snare pad right
+    (each sounds its drum via `Sound.tap(key, channel)`), app plays the hi-hat twice through at 80 BPM,
+    heads green/persimmon per pad after a try, `DrumTimeline` lanes per pad. Luyện group "Trống".
   - `RhythmUi.kt` - `ValuesScreen` (a note/rest → 4 3 2 1½ 1 ½ beats, its name after answering) and
     `TapScreen` (bar on the middle line; Start → the pad counts down 4-3-2-1 with the clicks, then
     "Gõ!" with the beat number; taps timed by the touch event's uptime; graded per hit on the staff;
@@ -209,6 +221,7 @@ bright/dark metaphor, keep 5.7, add swing (2.8). Fixed Đô = C unanswered: kept
 5. ✅ Luyện tai, tensions (0.9.0), piano only; ✅ inside a band (0.12.0: bass, drums, pad, Rhodes;
    layer switches). Not heard on a phone yet. Next: dictation. No mic singing (owner).
 6. Modes: ✅ ladder (F-6), Mode mới (F-5), Phòng mode (F-7); later "other scales exist" page.
-7. Drums (optional reading of drum notation), later.
+7. ✅ Drums (0.13.0, Part 8): drum staff, read a groove, tap kick + snare on two pads, off-beats,
+   half-time, fills. Snapshots `drum-tap.png`, `v2-lesson-8-3.png`, `drill-drum_*.png`. Not phone-tested.
 `StaffSnapshotTest` renders PNGs to `app/build/staff-snapshots/` with Robolectric native graphics
 (no device here): look at them after changing a screen or the engraving.

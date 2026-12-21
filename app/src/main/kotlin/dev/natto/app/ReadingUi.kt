@@ -118,6 +118,8 @@ val DRILL_TITLES: Map<String, Pair<String, String>> = mapOf(
     "FIND_NUMERAL" to ("Tìm hợp âm theo số La Mã" to "Find chords by numeral"), "PROG_PLAY" to ("Chơi vòng hợp âm" to "Play a progression"),
     "LEAD_SHEET" to ("Đọc lead sheet" to "Read a lead sheet"), "EAR_CADENCE" to ("Nghe cadence" to "Hear the cadence"),
     "MAJOR_MINOR" to ("Trưởng hay thứ" to "Major or minor"), "NEAREST_VOICING" to ("Voicing gần nhất" to "Nearest voicing"),
+    "DRUM_MAP" to ("Khuông trống" to "The drum staff"), "DRUM_COUNT" to ("Kick, snare ở đâu" to "Where the kick and snare play"),
+    "DRUM_BACKBEAT" to ("Gõ groove: backbeat" to "Tap a groove: backbeat"), "DRUM_OFFBEAT" to ("Gõ groove: lệch phách, half-time" to "Tap a groove: off-beats, half-time"),
 )
 
 fun chapterNumber(id: String): Int = when (id) {
@@ -137,8 +139,9 @@ fun chapterGoal(id: String, lang: Lang): String {
     val rc = RhythmChapter.entries.firstOrNull { it.name == id }
     val cc = ChordChapter.entries.firstOrNull { it.name == id }
     val ec = EarChapter.entries.firstOrNull { it.name == id }
-    val g = rc?.goal ?: cc?.goal ?: ec?.goal ?: ReadingChapter.valueOf(id).goal
-    val template = when { ec != null -> S.GOAL_TEXT_EAR; cc != null -> S.GOAL_TEXT_Q; rc == null -> S.GOAL_TEXT; rc.isTap -> S.GOAL_TEXT_TAP; else -> S.GOAL_TEXT_Q }
+    val dc = dev.natto.core.DrumChapter.entries.firstOrNull { it.name == id }
+    val g = rc?.goal ?: cc?.goal ?: ec?.goal ?: dc?.goal ?: ReadingChapter.valueOf(id).goal
+    val template = when { dc != null -> S.GOAL_TEXT_TAP; ec != null -> S.GOAL_TEXT_EAR; cc != null -> S.GOAL_TEXT_Q; rc == null -> S.GOAL_TEXT; rc.isTap -> S.GOAL_TEXT_TAP; else -> S.GOAL_TEXT_Q }
     return template.of(lang).replace("%1", "${g.window}").replace("%2", "${(g.accuracy * 100).toInt()}")
         .replace("%3", seconds(g.avgMs, lang)).replace("%4", "${Math.round(g.window * g.accuracy)}")
 }

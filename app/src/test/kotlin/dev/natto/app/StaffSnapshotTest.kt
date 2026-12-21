@@ -97,6 +97,22 @@ class StaffSnapshotTest {
         save("rhythm-tap.png")
     }
 
+    /** Part 8: the drum tap screen after a silent try (all missed: persimmon heads, hollow dots), and lesson 8.3's fill. */
+    @Config(qualifiers = "w390dp-h1100dp-xhdpi")
+    @Test fun drumTap() {
+        rule.setContent { Screen { DrumTapScreen(dev.natto.core.DrumChapter.DRUM_OFFBEAT, onBack = {}, onNext = {}) } }
+        rule.onNodeWithText("Bắt đầu").performClick()
+        rule.mainClock.advanceTimeBy(10_000)
+        save("drum-tap.png")
+    }
+
+    @Config(qualifiers = "w390dp-h1400dp-xhdpi")
+    @Test fun lesson83() {
+        rule.setContent { Screen { LessonScreen(dev.natto.core.Curriculum.lesson("8.3")!!, onBack = {}, onChapter = {}, onNextLesson = {}) } }
+        repeat(2) { rule.onNodeWithText("Tiếp").performClick() }
+        save("v2-lesson-8-3.png")
+    }
+
     @Config(qualifiers = "w390dp-h1000dp-xhdpi")
     @Test fun tapSync() {
         rule.setContent { Screen { TapScreen(dev.natto.core.RhythmChapter.TAP_SYNC, onBack = {}, onNext = {}) } }

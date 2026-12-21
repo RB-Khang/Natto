@@ -44,6 +44,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.natto.core.Band
 import dev.natto.core.ChordChapter
+import dev.natto.core.Clef
+import dev.natto.core.Drum
+import dev.natto.core.DrumChapter
 import dev.natto.core.ColourLesson
 import dev.natto.core.Curriculum
 import dev.natto.core.Drill
@@ -92,7 +95,9 @@ fun ChapterHost(id: String, onBack: () -> Unit, onNext: () -> Unit) {
     val ec = EarChapter.entries.firstOrNull { it.name == id }
     val rd = ReadingChapter.entries.firstOrNull { it.name == id }
     val mode = Curriculum.MODE_NEW[id]
+    val dc = DrumChapter.entries.firstOrNull { it.name == id }
     when {
+        dc != null -> DrumTapScreen(dc, onBack, onNext)
         rc == RhythmChapter.VALUES -> ValuesScreen(onBack, onNext)
         rc != null -> TapScreen(rc, onBack, onNext)
         cc != null -> ChordChapterScreen(cc, onBack, onNext)
@@ -379,7 +384,10 @@ fun FigureView(f: Figure) {
         is Figure.Staff -> Box(Modifier.fillMaxWidth().background(Ink.card, shape).border(1.dp, Ink.hairline, shape).padding(vertical = 10.dp),
             contentAlignment = Alignment.Center) {
             Box(Modifier.horizontalScroll(rememberScrollState())) {
-                StaffView(Notation.score(f), description = t(S.STAFF_NOTE) + ": " + Notation.parse(f.notes).joinToString(" ") { it.pitches.joinToString("+") { p -> p.name }.ifEmpty { "–" } })
+                val lang = LocalLang.current
+                StaffView(Notation.score(f), description = t(S.STAFF_NOTE) + ": " + Notation.parse(f.notes).joinToString(" ") {
+                    it.pitches.joinToString("+") { p -> if (f.clef == Clef.PERCUSSION) Drum.of(p)?.let { d -> if (lang == Lang.VI) d.vi else d.en } ?: p.name else p.name }.ifEmpty { "–" }
+                })
             }
         }
         is Figure.Keys -> {
@@ -419,14 +427,14 @@ private fun PracticeStep(l: Lesson, s: NattoState, lang: Lang, onChapter: (Strin
         style = MaterialTheme.typography.bodyMedium, color = Ink.muted)
 }
 
-// ─── Luyện: every chapter in five groups ──────────────────────────────────────────────────────
+// ─── Luyện: every chapter in six groups ──────────────────────────────────────────────────────
 
-/** Luyện: all practice chapters, grouped Đọc nốt · Nhịp · Hợp âm · Modes · Tai; each labelled by its lesson. */
+/** Luyện: all practice chapters, grouped Đọc nốt · Nhịp · Trống · Hợp âm · Modes · Tai; each labelled by its lesson. */
 @Composable
 fun PracticeHome() {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     val groups = remember {
-        listOf(S.GROUP_NOTES, S.GROUP_RHYTHM, S.GROUP_CHORDS, S.GROUP_MODES, S.GROUP_EAR)
+        listOf(S.GROUP_NOTES, S.GROUP_RHYTHM, S.GROUP_DRUMS, S.GROUP_CHORDS, S.GROUP_MODES, S.GROUP_EAR)
             .map { g -> g to Curriculum.PRACTICE_ORDER.filter { practiceGroup(it) == g } }
     }
     open?.let { id ->
@@ -452,8 +460,9 @@ fun PracticeHome() {
 
 private val DRILL_IDS = Drill.entries.map { it.name }.toSet()
 
-/** Luyện's five groups: notes (reading, keys, lead sheets), rhythm, chords, modes, ear. */
+/** Luyện's six groups: notes (reading, keys, lead sheets), rhythm, drums, chords, modes, ear. */
 fun practiceGroup(id: String): S = when {
+    id.startsWith("DRUM_") -> S.GROUP_DRUMS
     RhythmChapter.entries.any { it.name == id } -> S.GROUP_RHYTHM
     EarChapter.entries.any { it.name == id } || id == "EAR_CADENCE" || id == "MAJOR_MINOR" -> S.GROUP_EAR
     id.startsWith("MODE_") || id == "NAME_MODE" -> S.GROUP_MODES

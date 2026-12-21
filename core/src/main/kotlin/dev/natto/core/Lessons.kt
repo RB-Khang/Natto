@@ -57,6 +57,8 @@ data class Listen(
     val chords: String? = null,
     val bpm: Double = 84.0,
     val clicks: Boolean = false,
+    /** Notes on the percussion clef ([Drum] positions) played on the drum kit. */
+    val drums: String? = null,
 )
 
 /**
@@ -186,8 +188,9 @@ object Lessons {
             }
         }
         l.melody?.let { notes += Notation.playNotes(it, 0.0, 92) }
+        l.drums?.let { notes += Drums.playNotation(it) }
         if (l.clicks) {
-            val beats = maxOf(l.melody?.let { Notation.beats(it) } ?: 0.0, (l.chords?.split(Regex("[\\s|]+"))?.count { it.isNotBlank() } ?: 0) * 4.0)
+            val beats = maxOf(l.melody?.let { Notation.beats(it) } ?: l.drums?.let { Notation.beats(it) } ?: 0.0, (l.chords?.split(Regex("[\\s|]+"))?.count { it.isNotBlank() } ?: 0) * 4.0)
             (0 until beats.toInt()).forEach { b -> notes += PlayNote(if (b % 4 == 0) Rhythms.CLICK_HIGH else Rhythms.CLICK_LOW, b.toDouble(), 0.1, 55) }
         }
         return Phrase(notes, l.bpm)

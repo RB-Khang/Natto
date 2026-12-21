@@ -76,8 +76,8 @@ interface Sound {
     fun stop()
     /** Play, or stop if this id is already playing (one button toggles). */
     fun toggle(id: String, phrase: Phrase) { if (nowPlaying.value == id) stop() else play(id, phrase) }
-    /** One key pressed on the on-screen keyboard, on top of whatever plays (a vamp keeps looping). */
-    fun tap(midi: Int)
+    /** One key pressed on the on-screen keyboard (or a drum pad: [channel] 7 = the kit), on top of whatever plays (a vamp keeps looping). */
+    fun tap(midi: Int, channel: Int = 0)
 }
 
 /** Silent stand-in: records what was asked (tests, or a phone where the synth can't load). */
@@ -87,7 +87,7 @@ class SilentSound : Sound {
     override fun play(id: String, phrase: Phrase) { played += id; nowPlaying.value = id }
     override fun stop() { nowPlaying.value = null }
     val taps = mutableListOf<Int>()
-    override fun tap(midi: Int) { taps += midi }
+    override fun tap(midi: Int, channel: Int) { taps += midi }
 }
 
 /**
@@ -102,13 +102,13 @@ class PianoEngine(private val ctx: Context) : Sound {
     private sealed interface Cmd
     private class Play(val id: String, val phrase: Phrase) : Cmd
     private object Stop : Cmd
-    private class Tap(val midi: Int) : Cmd
+    private class Tap(val midi: Int, val channel: Int) : Cmd
     private val queue = LinkedBlockingQueue<Cmd>()
     override val nowPlaying = MutableStateFlow<String?>(null)
 
     override fun play(id: String, phrase: Phrase) { nowPlaying.value = id; queue.put(Play(id, phrase)) }
     override fun stop() { nowPlaying.value = null; queue.put(Stop) }
-    override fun tap(midi: Int) { queue.put(Tap(midi)) }
+    override fun tap(midi: Int, channel: Int) { queue.put(Tap(midi, channel)) }
 
     private val thread = Thread({ runCatching { loop() }.onFailure { Log.e(TAG, "audio thread stopped", it); nowPlaying.value = null } }, "natto-audio")
         .apply { isDaemon = true; start() }
@@ -148,7 +148,7 @@ class PianoEngine(private val ctx: Context) : Sound {
         val buf = FloatArray(BLOCK * 2)
         var player: PhrasePlayer? = null
         var playingId: String? = null
-        val tapOffs = HashMap<Int, Int>()          // tapped key → frames left before its note-off
+        val tapOffs = HashMap<Int, Int>()          // tapped key (channel * 128 + midi) → frames left before its note-off
         while (true) {
             val cmd = if (player == null) queue.take() else queue.poll()
             when (cmd) {
@@ -157,10 +157,10 @@ class PianoEngine(private val ctx: Context) : Sound {
                 is Tap -> {
                     if (player == null) {
                         // Nothing playing: the tap is its own one-note phrase (no id, so no button shows "stop").
-                        player = PhrasePlayer(Phrase(listOf(PlayNote(cmd.midi, 0.0, TAP_BEATS, TAP_VEL)), 60.0), synth, rate, rate)
+                        player = PhrasePlayer(Phrase(listOf(PlayNote(cmd.midi, 0.0, TAP_BEATS, TAP_VEL, cmd.channel)), 60.0), synth, rate, rate)
                         track.play()
                     } else {
-                        synth.noteOff(cmd.midi); synth.noteOn(cmd.midi, TAP_VEL); tapOffs[cmd.midi] = (rate * TAP_BEATS).toInt()
+                        synth.noteOff(cmd.midi, cmd.channel); synth.noteOn(cmd.midi, TAP_VEL, cmd.channel); tapOffs[cmd.channel * 128 + cmd.midi] = (rate * TAP_BEATS).toInt()
                     }
                 }
                 null -> {}
@@ -168,7 +168,7 @@ class PianoEngine(private val ctx: Context) : Sound {
             val p = player ?: continue
             if (tapOffs.isNotEmpty()) {
                 val it = tapOffs.entries.iterator()
-                while (it.hasNext()) { val e = it.next(); e.setValue(e.value - BLOCK); if (e.value <= 0) { synth.noteOff(e.key); it.remove() } }
+                while (it.hasNext()) { val e = it.next(); e.setValue(e.value - BLOCK); if (e.value <= 0) { synth.noteOff(e.key % 128, e.key / 128); it.remove() } }
             }
             p.render(buf, BLOCK)
             track.write(buf, 0, BLOCK * 2, AudioTrack.WRITE_BLOCKING)

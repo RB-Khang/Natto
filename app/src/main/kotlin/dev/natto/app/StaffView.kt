@@ -35,7 +35,8 @@ val Bravura = FontFamily(Font(R.font.bravura))
 
 /** SMuFL code points used here (https://w3c.github.io/smufl/latest/). */
 private object G {
-    const val G_CLEF = "\uE050"; const val F_CLEF = "\uE062"
+    const val G_CLEF = "\uE050"; const val F_CLEF = "\uE062"; const val PERC_CLEF = "\uE069"
+    const val X_WHOLE = "\uE0A7"; const val X_HALF = "\uE0A8"; const val X_BLACK = "\uE0A9"
     const val HEAD_WHOLE = "\uE0A2"; const val HEAD_HALF = "\uE0A3"; const val HEAD_BLACK = "\uE0A4"
     const val FLAT = "\uE260"; const val NATURAL = "\uE261"; const val SHARP = "\uE262"; const val DSHARP = "\uE263"; const val DFLAT = "\uE264"
     const val REST_WHOLE = "\uE4E3"; const val REST_HALF = "\uE4E4"; const val REST_QUARTER = "\uE4E5"; const val REST_8 = "\uE4E6"; const val REST_16 = "\uE4E7"
@@ -80,7 +81,11 @@ fun StaffView(score: Score, description: String, modifier: Modifier = Modifier, 
         val lineW = sp * 0.13f
 
         for (pos in 0..8 step 2) drawLine(Ink.inkSoft, Offset(0f, y(pos)), Offset(size.width, y(pos)), lineW)
-        if (laid.clef == Clef.TREBLE) glyph(G.G_CLEF, x(0.4), y(2)) else glyph(G.F_CLEF, x(0.4), y(6))
+        when (laid.clef) {
+            Clef.TREBLE -> glyph(G.G_CLEF, x(0.4), y(2))
+            Clef.BASS -> glyph(G.F_CLEF, x(0.4), y(6))
+            Clef.PERCUSSION -> glyph(G.PERC_CLEF, x(0.8), y(4))
+        }
         laid.keyAccidentals.forEach { (kx, pos) -> glyph(if (laid.keySharp) G.SHARP else G.FLAT, x(kx), y(pos)) }
         laid.time?.let { t ->
             glyph(G.timeDigit(t.beats), x(laid.timeX), y(6)); glyph(G.timeDigit(t.unit), x(laid.timeX), y(2))
@@ -135,7 +140,9 @@ private fun DrawScope.drawNote(
         n.ledgers.forEach { pos -> drawLine(Ink.inkSoft, Offset(x(n.x - 0.4), y(pos.toDouble())), Offset(x(n.x + Engraver.HEAD_W + 0.4), y(pos.toDouble())), lineW * 1.2f) }
         val head = when (n.duration.base) { 1 -> G.HEAD_WHOLE; 2 -> G.HEAD_HALF; else -> G.HEAD_BLACK }
         n.heads.forEach { h ->
-            glyph(head, x(n.x), y(h.position.toDouble()), color)
+            val hc = h.mark?.let { colorOf(it) } ?: color
+            val g = if (!h.cross) head else when (n.duration.base) { 1 -> G.X_WHOLE; 2 -> G.X_HALF; else -> G.X_BLACK }
+            glyph(g, x(n.x), y(h.position.toDouble()), hc)
             h.accidental?.let { glyph(G.accidental(it), x(h.accidentalX), y(h.position.toDouble()), color) }
             if (n.duration.dots > 0) {
                 val dotPos = if (h.position % 2 == 0) h.position + 1 else h.position   // a dot sits in a space

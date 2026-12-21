@@ -4,10 +4,12 @@ package dev.natto.core
  * A clef = which pitch sits on the bottom line of the five-line staff.
  * Treble: E4 on the bottom line (G4 on the 2nd line, where the clef curls).
  * Bass: G2 on the bottom line (F3 on the 4th line, between the clef's dots).
+ * Percussion: no pitch; drums by position (see [Drum]), spelled as treble so notation tokens work.
  */
 enum class Clef(val bottomLine: Pitch) {
     TREBLE(Pitch(Letter.E, 0, 4)),
-    BASS(Pitch(Letter.G, 0, 2));
+    BASS(Pitch(Letter.G, 0, 2)),
+    PERCUSSION(Pitch(Letter.E, 0, 4));
 
     /**
      * Staff position counted in half-spaces up from the bottom line: 0 = bottom line, 1 = the
