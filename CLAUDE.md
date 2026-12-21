@@ -219,7 +219,7 @@ bright/dark metaphor, keep 5.7, add swing (2.8). Fixed Đô = C unanswered: kept
    choice, tuplet brackets, grand staff, line wrapping.
 4. ✅ Hợp âm chapters (0.8.0): intervals → qualities → find triads → find 7ths → arpeggios.
 5. ✅ Luyện tai, tensions (0.9.0), piano only; ✅ inside a band (0.12.0: bass, drums, pad, Rhodes;
-   layer switches). Not heard on a phone yet. Next: dictation. No mic singing (owner).
+   layer switches). Dictation dropped (owner, 2026-12-21). No mic singing (owner).
 6. Modes: ✅ ladder (F-6), Mode mới (F-5), Phòng mode (F-7); later "other scales exist" page.
 7. ✅ Drums (0.13.0, Part 8): drum staff, read a groove, tap kick + snare on two pads, off-beats,
    half-time, fills. Snapshots `drum-tap.png`, `v2-lesson-8-3.png`, `drill-drum_*.png`. Not phone-tested.
