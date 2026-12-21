@@ -57,7 +57,7 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     `ChordChapter` (5: intervals, qualities, find triads, find 7ths, arpeggios) + goals, `Chords`
     (roots C–B + B♭ E♭, `nextInterval`, `nextChord` per chapter, phrases), `ChordCourse.ORDER`.
   - `Tensions.kt` - `Tension` (9 ♭9 ♯9 11 ♯11 13 ♭13, `pulls`, `modeOn`), `voicing` (LH root + 7th,
-    RH 3rd/5th, tension on top; 13/♭13 drop the 5th), `EarChapter` (7: sevenths, 9, 13, ♯11, 11 by
+    RH 3rd/5th, tension on top; 13/♭13 drop the 5th), `EarChapter` (10: sevenths, 9, 13, ♯11, 11 by
     A/B, smooth-or-pull and name-the-tension in a ii–V–I) untimed goals, `Ear` (questions, phrases,
     `twoFiveOne` with the top voice resolving by step), `EarCourse.ORDER`. `VoicingStyle` (TOP,
     UPPER = right hand rotated so the tension may sit inside, INVERSION = the 4 inversions) and
