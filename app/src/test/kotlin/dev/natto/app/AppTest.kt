@@ -256,7 +256,7 @@ class AppTest {
     @Test fun earAbChapterPlaysTheQuestionAndExplainsTheTension() {
         val sound = SilentSound()
         host(sound) { EarHome() }
-        rule.onNodeWithText("Đã xong 0/7 chương").assertIsDisplayed()
+        rule.onNodeWithText("Đã xong 0/10 chương").assertIsDisplayed()
         rule.onNodeWithText("♯11 trên maj7").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue(sound.played.last().startsWith("ear-"))
@@ -267,6 +267,21 @@ class AppTest {
         rule.onNodeWithText("1/10 câu", substring = true).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Câu tiếp").performScrollTo().performClick()
         rule.onNodeWithText("0/10", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun bandChapterSwitchesLayersAndReplays() {
+        val sound = SilentSound()
+        host(sound) { EarHome() }
+        rule.onNodeWithText("A/B trong ban nhạc").performScrollTo().performClick()
+        rule.waitForIdle()
+        val before = sound.played.size
+        rule.onNodeWithText("Lớp đang chơi", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Trống").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(sound.played.size > before)
+        rule.onNodeWithText("hợp âm trên", substring = true).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("B").performScrollTo().performClick()
+        rule.onNodeWithText("tension ở", substring = true).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun smoothOrPullingIsHeardInATwoFiveOne() {

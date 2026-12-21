@@ -59,7 +59,7 @@ class TensionsTest {
     }
 
     @Test fun `the ear course has its own ids`() {
-        assertEquals(7, EarCourse.ORDER.size)
+        assertEquals(10, EarCourse.ORDER.size)
         assertTrue(EarCourse.ORDER.none { it in Course.ORDER || it in ChordCourse.ORDER })
     }
 

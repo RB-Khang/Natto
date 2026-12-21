@@ -6,7 +6,8 @@ import kotlin.random.Random
  * Luyện tai, tensions first (owner, 2026-12-20): a tension is heard as one colour note on top of a
  * 7th chord the ear already knows, A/B with and without it, then in a ii–V–I where the dominant's
  * tension resolves into I (that pull is how alterations are recognised). Categories before names:
- * smooth (9, 13) or pulling (♭9, ♯9, ♭13). Piano only for now; mixes with more instruments later.
+ * smooth (9, 13) or pulling (♭9, ♯9, ♭13). The last three chapters ask the same inside a band
+ * ([Combo]: bass, drums, pad around a piano or electric piano).
  */
 enum class Tension(val semis: Int, val label: String, val pulls: Boolean) {
     NINE(14, "9", false), FLAT_NINE(13, "♭9", true), SHARP_NINE(15, "♯9", true),
@@ -103,7 +104,8 @@ fun textured(keys: List<Int>, texture: Texture, at: Double, beats: Double): List
 /** The kinds of question: name what is heard, pick A or B (which one has the tension), or say smooth/pull. */
 enum class EarKind { NAME, AB, SMOOTH_OR_PULL }
 
-enum class EarChapter(val kind: EarKind, val goal: Goal) {
+/** [mix] = heard inside the band (a [Groove]), not on a piano alone. */
+enum class EarChapter(val kind: EarKind, val goal: Goal, val mix: Boolean = false) {
     EAR_SEVENTHS(EarKind.NAME, EAR_GOAL),
     EAR_NINTH(EarKind.AB, EAR_GOAL),
     EAR_THIRTEENTH(EarKind.AB, EAR_GOAL),
@@ -111,6 +113,9 @@ enum class EarChapter(val kind: EarKind, val goal: Goal) {
     EAR_ELEVEN(EarKind.AB, EAR_GOAL),
     EAR_SMOOTH_PULL(EarKind.SMOOTH_OR_PULL, EAR_GOAL),
     EAR_NAME_DOMINANT(EarKind.NAME, Goal(12, accuracy = 0.75, avgMs = Int.MAX_VALUE)),
+    EAR_MIX_AB(EarKind.AB, EAR_GOAL, mix = true),
+    EAR_MIX_PULL(EarKind.SMOOTH_OR_PULL, EAR_GOAL, mix = true),
+    EAR_MIX_NAME(EarKind.NAME, Goal(12, accuracy = 0.75, avgMs = Int.MAX_VALUE), mix = true),
 }
 
 /** Ear chapters are not timed: listening takes the time it takes. */
@@ -119,7 +124,8 @@ private val EAR_GOAL = Goal(10, accuracy = 0.9, avgMs = Int.MAX_VALUE)
 /**
  * One question. [options] are what the learner picks from, [answer] the right index. [chord] is the
  * chord in question (with [tension] when it has one), [inTwoFive] = heard as ii–V–I in [keyPc].
- * For A/B, [tensionFirst] says whether A or B carries the tension.
+ * For A/B, [tensionFirst] says whether A or B carries the tension. In a mix chapter [groove] is the
+ * band's style and [keysInst] the instrument playing the chord (piano or electric piano).
  */
 data class EarQuestion(
     val chapter: EarChapter,
@@ -132,8 +138,10 @@ data class EarQuestion(
     val style: VoicingStyle = VoicingStyle.TOP,
     val rotation: Int = 0,
     val texture: Texture = Texture.BLOCK,
+    val groove: Groove? = null,
+    val keysInst: Inst = Inst.PIANO,
 ) {
-    val inTwoFive: Boolean get() = chapter == EarChapter.EAR_SMOOTH_PULL || chapter == EarChapter.EAR_NAME_DOMINANT
+    val inTwoFive: Boolean get() = chapter.kind != EarKind.AB && chapter != EarChapter.EAR_SEVENTHS
     /** The key of the ii–V–I (the dominant is its V). */
     val keyPc: Int get() = Math.floorMod(rootPc - 7, 12)
     val chordName: String get() = Pitch.sharpOrFlatName(rootPc) + quality.symbol + (tension?.let { "(${it.label})" } ?: "")
@@ -141,6 +149,9 @@ data class EarQuestion(
 
 object Ear {
     private val QUALITIES = listOf(Quality.MAJ7, Quality.DOM7, Quality.MIN7, Quality.HALF_DIM)
+    /** The A/B pairs of chapters 2–5, mixed, for the band. */
+    private val MIX_AB = listOf(Quality.MAJ7 to Tension.NINE, Quality.MIN7 to Tension.NINE, Quality.DOM7 to Tension.NINE,
+        Quality.DOM7 to Tension.THIRTEEN, Quality.MAJ7 to Tension.SHARP_ELEVEN, Quality.MIN7 to Tension.ELEVEN)
     private val DOMINANT_TENSIONS = listOf(Tension.NINE, Tension.THIRTEEN, Tension.FLAT_NINE, Tension.SHARP_NINE, Tension.FLAT_THIRTEEN)
 
     fun next(ch: EarChapter, previous: EarQuestion?, random: Random = Random.Default): EarQuestion {
@@ -151,7 +162,12 @@ object Ear {
     }
 
     /** Each chapter's playing: chapter 1 hears all four inversions; A/B mixes tension-on-top with inner positions; ii–V–I keeps the tension on top (it has to resolve) and varies only the touch. */
-    private fun dress(q: EarQuestion, r: Random): EarQuestion = when (q.chapter.kind) {
+    private fun dress(q: EarQuestion, r: Random): EarQuestion = if (q.chapter.mix) {
+        // In the band the groove decides the touch; the A/B chord may still have the tension inside.
+        val g = Groove.entries[r.nextInt(Groove.entries.size)]
+        q.copy(groove = g, texture = g.texture, keysInst = if (r.nextBoolean()) Inst.PIANO else Inst.RHODES,
+            style = if (q.chapter.kind == EarKind.AB && r.nextBoolean()) VoicingStyle.UPPER else VoicingStyle.TOP, rotation = r.nextInt(4))
+    } else when (q.chapter.kind) {
         EarKind.NAME -> if (q.chapter == EarChapter.EAR_SEVENTHS)
             q.copy(style = VoicingStyle.INVERSION, rotation = r.nextInt(4), texture = listOf(Texture.BLOCK, Texture.ROLLED, Texture.BROKEN)[r.nextInt(3)])
             else q.copy(texture = listOf(Texture.BLOCK, Texture.ROLLED, Texture.COMP)[r.nextInt(3)])
@@ -175,10 +191,11 @@ object Ear {
             EarChapter.EAR_THIRTEENTH -> ab(Quality.DOM7, Tension.THIRTEEN)
             EarChapter.EAR_SHARP_ELEVEN -> ab(Quality.MAJ7, Tension.SHARP_ELEVEN)
             EarChapter.EAR_ELEVEN -> ab(Quality.MIN7, Tension.ELEVEN)
-            EarChapter.EAR_SMOOTH_PULL -> DOMINANT_TENSIONS[r.nextInt(5)].let { t ->
+            EarChapter.EAR_MIX_AB -> MIX_AB[r.nextInt(MIX_AB.size)].let { (q, t) -> ab(q, t) }
+            EarChapter.EAR_SMOOTH_PULL, EarChapter.EAR_MIX_PULL -> DOMINANT_TENSIONS[r.nextInt(5)].let { t ->
                 EarQuestion(ch, root, Quality.DOM7, t, listOf("smooth", "pull"), if (t.pulls) 1 else 0)
             }
-            EarChapter.EAR_NAME_DOMINANT -> DOMINANT_TENSIONS[r.nextInt(5)].let { t ->
+            EarChapter.EAR_NAME_DOMINANT, EarChapter.EAR_MIX_NAME -> DOMINANT_TENSIONS[r.nextInt(5)].let { t ->
                 EarQuestion(ch, root, Quality.DOM7, t, DOMINANT_TENSIONS.map { it.label }, DOMINANT_TENSIONS.indexOf(t))
             }
         }
@@ -193,6 +210,7 @@ object Ear {
 
     /** What the question plays. A/B: A, a gap, B (same voicing and touch, only the tension differs). ii–V–I: one bar each. */
     fun phrase(q: EarQuestion): Phrase = when {
+        q.groove != null -> mixPhrase(q, q.groove)
         q.chapter.kind == EarKind.AB -> {
             val plain = keys(q, false); val coloured = keys(q, true)
             val (a, b) = if (q.tensionFirst) coloured to plain else plain to coloured
@@ -203,7 +221,8 @@ object Ear {
     }
 
     /** One side for replay and comparison, as played in the question; [clear] = block with the tension on top (the easy way to hear it). */
-    fun single(q: EarQuestion, withTension: Boolean, clear: Boolean = false): Phrase = Phrase(
+    fun single(q: EarQuestion, withTension: Boolean, clear: Boolean = false): Phrase =
+        if (q.groove != null && !clear) mixSide(q, q.groove, withTension) else Phrase(
         if (clear) textured(voicing(q.rootPc, q.quality, if (withTension) q.tension else null), Texture.BLOCK, 0.0, 3.0)
         else textured(keys(q, withTension), q.texture, 0.0, 3.0), 84.0)
 
@@ -212,6 +231,12 @@ object Ear {
      * ♭9 → 5, ♯9 → 13 (6), ♭13 → 9. ii and I are voiced close to V so only the top voice moves much.
      */
     fun twoFiveOne(q: EarQuestion): Phrase {
+        val (ii, v, i) = twoFiveOneKeys(q)
+        return Phrase(textured(ii, q.texture, 0.0, 3.6) + textured(v, q.texture, 4.0, 3.6) + textured(i, q.texture, 8.0, 4.0), 76.0)
+    }
+
+    /** The three voicings of [twoFiveOne]: ii, V (with the tension on top), I (with the landing note on top). */
+    fun twoFiveOneKeys(q: EarQuestion): List<List<Int>> {
         val key = q.keyPc
         val ii = voicing(key + 2, Quality.MIN7)
         val v = voicing(q.rootPc, Quality.DOM7, q.tension)
@@ -220,7 +245,35 @@ object Ear {
             Tension.NINE -> 2; Tension.THIRTEEN -> 0; Tension.FLAT_NINE -> 1; Tension.SHARP_NINE -> 1; Tension.FLAT_THIRTEEN -> 1; else -> 0
         }
         val i = voicing(key, Quality.MAJ7).filter { it < target } + target
-        return Phrase(textured(ii, q.texture, 0.0, 3.6) + textured(v, q.texture, 4.0, 3.6) + textured(i, q.texture, 8.0, 4.0), 76.0)
+        return listOf(ii, v, i)
+    }
+
+    /** Bars per A or B side in the band: one in the slow ballad, two otherwise (about the same time). */
+    private fun sideBars(g: Groove) = if (g == Groove.BALLAD) 1 else 2
+
+    /** In the band the bass has the root, so the chord instrument leaves it out (rootless, as players do). */
+    private fun rootless(keys: List<Int>): List<Int> = if (keys.size >= 3 && keys[0] < 48) keys.drop(1) else keys
+
+    /** The band's question: A then B over the same chord, or ii–V–I with I held for two bars. */
+    private fun mixPhrase(q: EarQuestion, g: Groove): Phrase {
+        if (q.chapter.kind == EarKind.AB) {
+            val n = sideBars(g)
+            val plain = rootless(keys(q, false)); val coloured = rootless(keys(q, true))
+            val (a, b) = if (q.tensionFirst) coloured to plain else plain to coloured
+            return Phrase(Combo.backing(listOf(BandChord(q.rootPc, q.quality, 2 * n)), g, Random(q.rootPc)) +
+                Combo.keysPart(a, g, q.keysInst, 0.0, n) + Combo.keysPart(b, g, q.keysInst, n * 4.0, n), g.bpm)
+        }
+        val (ii, v, i) = twoFiveOneKeys(q).map(::rootless)
+        val chords = listOf(BandChord(q.keyPc + 2, Quality.MIN7), BandChord(q.rootPc, Quality.DOM7), BandChord(q.keyPc, Quality.MAJ7, 2))
+        return Phrase(Combo.backing(chords, g, Random(q.rootPc)) + Combo.keysPart(ii, g, q.keysInst, 0.0, 1) +
+            Combo.keysPart(v, g, q.keysInst, 4.0, 1) + Combo.keysPart(i, g, q.keysInst, 8.0, 2), g.bpm)
+    }
+
+    /** One side (with or without the tension) in the band: the question's chord over its groove. */
+    private fun mixSide(q: EarQuestion, g: Groove, withTension: Boolean): Phrase {
+        val n = sideBars(g)
+        return Phrase(Combo.backing(listOf(BandChord(q.rootPc, q.quality, n)), g, Random(q.rootPc)) +
+            Combo.keysPart(rootless(keys(q, withTension)), g, q.keysInst, 0.0, n), g.bpm)
     }
 }
 

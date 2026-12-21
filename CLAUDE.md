@@ -63,6 +63,14 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     UPPER = right hand rotated so the tension may sit inside, INVERSION = the 4 inversions) and
     `Texture` (block, rolled, broken, comp) per question: sevenths hear inversions, A/B mixes TOP and
     UPPER with any texture, ii–V–I keeps the tension on top (it must resolve) and varies the touch.
+    Three `mix` chapters (EAR_MIX_AB / _PULL / _NAME, lesson 7.8) ask the same inside a band: the
+    question carries a `Groove` and `keysInst` (piano or Rhodes); the keys go rootless (the bass has
+    the root); A/B = 2 bars each (1 in the ballad), ii–V–I = 1+1+2 bars.
+  - `Combo.kt` - the band: `Inst` (fixed channel per instrument, bank/preset in band.sf2; 0 = piano),
+    `Layer` (BASS / DRUMS / PAD, switched off by channel with `Phrase.without`), `Groove` (SWING:
+    walking bass + ride + comp on 1 and the swung "and" of 2; BALLAD 70 BPM: bass in halves,
+    brushes, pad, rolled; STRAIGHT: electric bass, hat + side stick, pad, comp), `Combo.backing`
+    (bass, drums, pad: guide tones 3 + 7 only, never the tension), `Combo.keysPart`.
   - `Lessons.kt` - the lesson model (`Txt` VI+EN, `Part`, `Band`, `Figure.Staff/Keys/Both`, `Listen`,
     `TryIt`, `Step`, `Lesson`), `Notation` (compact note tokens "[Am]A3+C4:h", "E4:q.~", "R:e", triplets
     "e3"; parse, score, play), `Lessons.parseChord`/`voiceChord`/`phrase`.
@@ -134,8 +142,9 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     "Gõ!" with the beat number; taps timed by the touch event's uptime; graded per hit on the staff;
     Xem đáp án = count under the notes (`Rhythms.countLabels`, `StaffView(alignLabels)`) + the bar
     played with a playhead; `TapTimeline` = right hits vs your taps on a beat grid; Gõ lại, Ô tiếp).
-  - `audio/Audio.kt` - `Tsf` (JNI to `cpp/natto_synth.c`: load, noteOn/Off, allOff, render),
-    `NativeSynth` (core `Synth`), `Sound` (`nowPlaying`, play/stop/toggle, `tap` = one key over
+  - `audio/Audio.kt` - `Tsf` (JNI to `cpp/natto_synth.c`: load, setPreset, noteOn/Off per channel,
+    allOff, render with a mix flag), `NativeSynth` (core `Synth` on two fonts: channel 0 → piano,
+    others → band; band rendered on top, then a soft clip above −1 dBFS), `Sound` (`nowPlaying`, play/stop/toggle, `tap` = one key over
     whatever plays, a vamp keeps looping), `SilentSound` (tests; records `played` and `taps`),
     `PianoEngine` (copies `assets/sf2/piano.sf2` to filesDir, one render thread + AudioTrack,
     blocks when quiet; `MainActivity.onStop` stops it). Switching tab stops the sound.
@@ -143,6 +152,11 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     `assets/licenses/`. Checked on the laptop with a C harness on the same tsf.h calls: D Dorian
     over a D2 drone peaks at −6.8 dBFS at −4 dB gain, voices end after release. NDK r27d + CMake
     3.22.1 as Miso; ABIs arm64-v8a + x86_64.
+  - Band: `assets/sf2/band.sf2`, 6.0 MB, cut from Miso's GeneralUser GS v2.0.3 by
+    `scripts/sf2_subset.py` (presets 0:4 Tine EP, 0:32 acoustic bass, 0:33 finger bass, 0:89 Warm
+    Pad, kits 128:0 / 32 / 40; licence + README in `assets/licenses/`). Piano −4 dB, band −8 dB.
+    Laptop harness (same tsf.h, both fonts, all 18 chapter × groove × keys cases): peaks −0.7 to
+    −7.7 dBFS, keys and band about equal RMS (straight band ~3 dB over the Rhodes). APK 18.3 → 24.3 MB.
   - Vietnamese copy keeps hard-to-picture concepts in English (owner, 2026-12-20): the tab is "Modes",
     not "Bảng màu"; no colour metaphor in VI ("nốt đặc trưng" for the colour note, "Mode mới" for F-5).
   - Fonts in `res/font` (OFL; licences in `assets/licenses/`). Tests: Robolectric `AppTest`
@@ -192,8 +206,8 @@ bright/dark metaphor, keep 5.7, add swing (2.8). Fixed Đô = C unanswered: kept
    `rhythm-values.png`, `read-melody.png`. Tap grading not yet tried on a phone. Not yet: tempo
    choice, tuplet brackets, grand staff, line wrapping.
 4. ✅ Hợp âm chapters (0.8.0): intervals → qualities → find triads → find 7ths → arpeggios.
-5. ✅ Luyện tai, tensions (0.9.0), piano only. Next: the same inside a mix (more instruments,
-   layers), then dictation. No mic singing (owner).
+5. ✅ Luyện tai, tensions (0.9.0), piano only; ✅ inside a band (0.12.0: bass, drums, pad, Rhodes;
+   layer switches). Not heard on a phone yet. Next: dictation. No mic singing (owner).
 6. Modes: ✅ ladder (F-6), Mode mới (F-5), Phòng mode (F-7); later "other scales exist" page.
 7. Drums (optional reading of drum notation), later.
 `StaffSnapshotTest` renders PNGs to `app/build/staff-snapshots/` with Robolectric native graphics

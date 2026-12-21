@@ -339,5 +339,49 @@ object P7 {
             needs = listOf("7.6"),
             links = listOf("5.5"),
         ),
+
+        Lesson(
+            id = "7.8",
+            title = Txt("Tension trong ban nhạc", "Tensions inside a band"),
+            canDo = Txt(
+                "Nghe ra 9 / 11 / ♯11 / 13 và tension kéo khi có bass, trống, pad chơi cùng.",
+                "Hear 9 / 11 / ♯11 / 13 and the pulling tensions with bass, drums and a pad playing along.",
+            ),
+            steps = listOf(
+                Step(
+                    Txt("Ai chơi gì.", "Who plays what."),
+                    Txt(
+                        "Bass giữ nốt gốc, nên piano (hoặc electric piano) bỏ nốt gốc và chơi 3, 7 và tension. Pad chỉ giữ 3 và 7, không bao giờ chơi tension. Trống giữ nhịp. Tension chỉ nằm ở tay piano.",
+                        "The bass has the root, so the piano (or electric piano) leaves it out and plays the 3rd, 7th and tension. The pad only holds the 3rd and 7th, never the tension. The drums keep time. The tension lives only in the keys.",
+                    ),
+                    listen = listOf(Listen(Txt("C7 không gốc: E, B♭, D (9)", "C7 rootless: E, B♭, D (the 9)"), melody = "E4+Bb4+D5:w")),
+                ),
+                Step(
+                    Txt("Ba kiểu nhạc.", "Three grooves."),
+                    Txt(
+                        "Swing: bass đi bộ từng phách, ride, piano đệm ngắn. Ballad: chậm, chổi, pad, hợp âm rải nhẹ. Straight: bass điện, hi-hat, đệm nhấn. Kiểu đổi theo từng câu, như nghe nhạc thật.",
+                        "Swing: walking bass on every beat, ride, short comping. Ballad: slow, brushes, a pad, rolled chords. Straight: electric bass, hi-hat, pushed comping. The groove changes from question to question, as in real music.",
+                    ),
+                ),
+                Step(
+                    Txt("Nghe không ra thì tắt bớt.", "Can't hear it? Switch layers off."),
+                    Txt(
+                        "Tắt trống, rồi bass, rồi pad: còn lại hợp âm như các chương trước. Rồi bật lại từng lớp và nghe tension vẫn còn đó. Mục tiêu là nghe được khi tất cả cùng chơi.",
+                        "Turn off the drums, then the bass, then the pad: what's left is the chord as in the earlier chapters. Then bring the layers back one by one and hear the tension still there. The goal is hearing it with everything playing.",
+                    ),
+                    tryIt = TryIt(
+                        Txt("Trong ban nhạc, tension nằm ở đâu?", "In the band, where is the tension?"),
+                        options = listOf(Txt("Bass", "Bass"), Txt("Pad", "Pad"), Txt("Piano / electric piano", "Piano / electric piano")),
+                        answer = "2",
+                        explain = Txt(
+                            "Bass giữ gốc, pad giữ 3 và 7. Chỉ tay piano chơi tension.",
+                            "The bass holds the root, the pad the 3rd and 7th. Only the keys play the tension.",
+                        ),
+                    ),
+                ),
+            ),
+            practice = listOf("EAR_MIX_AB", "EAR_MIX_PULL", "EAR_MIX_NAME"),
+            needs = listOf("7.7"),
+        ),
     )
 }

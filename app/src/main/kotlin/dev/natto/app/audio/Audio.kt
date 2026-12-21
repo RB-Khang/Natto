@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.media.AudioTrack
 import android.os.Process
 import android.util.Log
+import dev.natto.core.Inst
 import dev.natto.core.Phrase
 import dev.natto.core.PlayNote
 import dev.natto.core.PhrasePlayer
@@ -27,24 +28,43 @@ object Tsf {
         runCatching { System.loadLibrary("natto_synth") }.onFailure { Log.e(TAG, "no native synth", it) }.isSuccess
     }
     const val GAIN_DB = -4f
+    /** The band under the piano (measured with the laptop harness, see CLAUDE.md). */
+    const val BAND_GAIN_DB = -8f
 
     external fun load(path: String, sampleRate: Int, gainDb: Float): Long
     external fun close(handle: Long)
-    external fun noteOn(handle: Long, key: Int, velocity: Int)
-    external fun noteOff(handle: Long, key: Int)
+    external fun setPreset(handle: Long, channel: Int, bank: Int, preset: Int): Boolean
+    external fun noteOn(handle: Long, channel: Int, key: Int, velocity: Int)
+    external fun noteOff(handle: Long, channel: Int, key: Int)
     external fun allOff(handle: Long)
-    external fun render(handle: Long, out: FloatArray, frames: Int)
+    external fun render(handle: Long, out: FloatArray, frames: Int, mix: Boolean)
     external fun activeVoices(handle: Long): Int
 }
 
-/** Core's [Synth] on the native piano. */
-class NativeSynth(private val h: Long) : Synth {
-    override fun noteOn(midi: Int, velocity: Int) = Tsf.noteOn(h, midi, velocity)
-    override fun noteOff(midi: Int) = Tsf.noteOff(h, midi)
-    override fun allOff() = Tsf.allOff(h)
-    override fun render(out: FloatArray, frames: Int) = Tsf.render(h, out, frames)
-    fun voices(): Int = Tsf.activeVoices(h)
+/**
+ * Core's [Synth] on the two native fonts: channel 0 goes to the piano [h], every other channel to
+ * the band [band] (0 = no band font: those notes are dropped). Both render into one buffer, then a
+ * soft clip above −1 dBFS keeps a loud bar of the full band from cracking.
+ */
+class NativeSynth(private val h: Long, private val band: Long) : Synth {
+    override fun noteOn(midi: Int, velocity: Int, channel: Int) = Tsf.noteOn(if (channel == 0) h else band, channel, midi, velocity)
+    override fun noteOff(midi: Int, channel: Int) = Tsf.noteOff(if (channel == 0) h else band, channel, midi)
+    override fun allOff() { Tsf.allOff(h); Tsf.allOff(band) }
+    override fun render(out: FloatArray, frames: Int) {
+        Tsf.render(h, out, frames, false)
+        if (band != 0L) { Tsf.render(band, out, frames, true); softClip(out, frames * 2) }
+    }
+    fun voices(): Int = Tsf.activeVoices(h) + Tsf.activeVoices(band)
 }
+
+/** Leaves samples under [KNEE] alone and bends the rest smoothly towards 1.0. */
+internal fun softClip(buf: FloatArray, n: Int) {
+    for (i in 0 until n) {
+        val x = buf[i]; val a = kotlin.math.abs(x)
+        if (a > KNEE) buf[i] = kotlin.math.sign(x) * (KNEE + (1 - KNEE) * kotlin.math.tanh((a - KNEE) / (1 - KNEE)))
+    }
+}
+private const val KNEE = 0.89f
 
 /**
  * What the screens call to make sound. [nowPlaying] is the id of the phrase playing (a button
@@ -72,7 +92,8 @@ class SilentSound : Sound {
 
 /**
  * The piano: the CC0 FreePats "Upright Piano KW (small)" soundfont (assets/sf2/piano.sf2, 9 MB,
- * stored uncompressed), copied to filesDir once and loaded by TSF from there; one render thread
+ * stored uncompressed), and the band (assets/sf2/band.sf2, 6.4 MB, a cut of GeneralUser GS),
+ * each copied to filesDir once and loaded by TSF from there; one render thread
  * feeding an AudioTrack (float, stereo, the device's native rate). The UI only posts commands;
  * synth and AudioTrack calls happen on the render thread, which blocks when nothing plays.
  */
@@ -92,24 +113,32 @@ class PianoEngine(private val ctx: Context) : Sound {
     private val thread = Thread({ runCatching { loop() }.onFailure { Log.e(TAG, "audio thread stopped", it); nowPlaying.value = null } }, "natto-audio")
         .apply { isDaemon = true; start() }
 
-    private fun fontFile(): File {
-        val f = File(ctx.filesDir, "sf2/piano.sf2")
-        val size = ctx.assets.openFd("sf2/piano.sf2").use { it.length }
+    private fun fontFile(name: String): File {
+        val f = File(ctx.filesDir, "sf2/$name")
+        val size = ctx.assets.openFd("sf2/$name").use { it.length }
         if (!f.isFile || f.length() != size) {
             f.parentFile!!.mkdirs()
             val tmp = File(f.path + ".tmp")
-            ctx.assets.open("sf2/piano.sf2").use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
+            ctx.assets.open("sf2/$name").use { i -> tmp.outputStream().use { o -> i.copyTo(o) } }
             tmp.renameTo(f)
         }
         return f
     }
 
+    /** The band font with every instrument on its channel; 0 if it won't load (the piano still plays). */
+    private fun loadBand(): Long {
+        val b = runCatching { Tsf.load(fontFile("band.sf2").path, rate, Tsf.BAND_GAIN_DB) }.onFailure { Log.e(TAG, "band font", it) }.getOrDefault(0L)
+        if (b == 0L) { Log.e(TAG, "band font did not load"); return 0L }
+        Inst.BAND.forEach { Tsf.setPreset(b, it.channel, it.bank, it.preset) }
+        return b
+    }
+
     private fun loop() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO)
         if (!Tsf.available) { while (true) { queue.take(); nowPlaying.value = null } }
-        val h = Tsf.load(fontFile().path, rate, Tsf.GAIN_DB)
+        val h = Tsf.load(fontFile("piano.sf2").path, rate, Tsf.GAIN_DB)
         if (h == 0L) { Log.e(TAG, "piano font did not load"); while (true) { queue.take(); nowPlaying.value = null } }
-        val synth = NativeSynth(h)
+        val synth = NativeSynth(h, loadBand())
         val minBuf = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_FLOAT)
         val track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())

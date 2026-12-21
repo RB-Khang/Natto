@@ -31,6 +31,10 @@ import dev.natto.core.EarCourse
 import dev.natto.core.EarKind
 import dev.natto.core.EarQuestion
 import dev.natto.core.GoalProgress
+import dev.natto.core.Groove
+import dev.natto.core.Inst
+import dev.natto.core.Layer
+import dev.natto.core.Phrase
 import dev.natto.core.Pitch
 import dev.natto.core.Tension
 import dev.natto.core.modeOn
@@ -45,16 +49,22 @@ fun EarChapter.title(lang: Lang): String = when (this) {
     EarChapter.EAR_ELEVEN -> S.E_ELEVEN
     EarChapter.EAR_SMOOTH_PULL -> S.E_SMOOTH_PULL
     EarChapter.EAR_NAME_DOMINANT -> S.E_NAME_DOMINANT
+    EarChapter.EAR_MIX_AB -> S.E_MIX_AB
+    EarChapter.EAR_MIX_PULL -> S.E_MIX_PULL
+    EarChapter.EAR_MIX_NAME -> S.E_MIX_NAME
 }.of(lang)
 
 private fun EarChapter.lead(): S = when (this) {
     EarChapter.EAR_SEVENTHS -> S.E_SEVENTHS_LEAD
     EarChapter.EAR_SMOOTH_PULL -> S.E_SMOOTH_PULL_LEAD
     EarChapter.EAR_NAME_DOMINANT -> S.E_NAME_DOMINANT_LEAD
+    EarChapter.EAR_MIX_AB -> S.E_MIX_AB_LEAD
+    EarChapter.EAR_MIX_PULL -> S.E_MIX_PULL_LEAD
+    EarChapter.EAR_MIX_NAME -> S.E_MIX_NAME_LEAD
     else -> S.E_AB_LEAD
 }
 
-/** Luyện tai: the tension chapters (piano only for now; mixes with more instruments come later). */
+/** Luyện tai: the tension chapters (piano alone, then the last three inside a band). */
 @Composable
 fun EarHome() {
     val done = LocalStore.current.state.value.chaptersDone
@@ -92,6 +102,15 @@ private fun styleName(q: EarQuestion): String = when (q.style) {
 }
 
 @Composable
+private fun layerName(l: Layer): String = t(when (l) { Layer.BASS -> S.LAYER_BASS; Layer.DRUMS -> S.LAYER_DRUMS; Layer.PAD -> S.LAYER_PAD })
+
+/** "Swing · hợp âm trên electric piano". */
+@Composable
+private fun mixName(q: EarQuestion): String = t(S.MIX_PLAYED)
+    .replace("%1", t(when (q.groove!!) { Groove.SWING -> S.GROOVE_SWING; Groove.BALLAD -> S.GROOVE_BALLAD; Groove.STRAIGHT -> S.GROOVE_STRAIGHT }))
+    .replace("%2", t(if (q.keysInst == Inst.RHODES) S.INST_RHODES else S.INST_PIANO))
+
+@Composable
 private fun textureName(x: Texture): String = t(when (x) { Texture.BLOCK -> S.TEX_BLOCK; Texture.ROLLED -> S.TEX_ROLLED; Texture.BROKEN -> S.TEX_BROKEN; Texture.COMP -> S.TEX_COMP })
 
 /** "9 → 5 của I": where the dominant's top note goes. */
@@ -115,14 +134,35 @@ fun EarChapterScreen(ch: EarChapter, onBack: () -> Unit, onNext: () -> Unit) {
     val q = remember(ch, round) { Ear.next(ch, last).also { last = it } }
     var picked by remember(ch, round) { mutableStateOf<Int?>(null) }
     val qid = "ear-$round"
-    LaunchedEffect(ch, round) { sound.play(qid, Ear.phrase(q)) }
+    // Band layers switched off by the learner: kept for the whole chapter (names, so it survives rotation).
+    var muted by rememberSaveable(ch) { mutableStateOf(listOf<String>()) }
+    val mutedChannels = Layer.entries.filter { it.name in muted }.flatMap { it.channels }.toSet()
+    fun mix(p: Phrase) = p.without(mutedChannels)
+    LaunchedEffect(ch, round) { sound.play(qid, mix(Ear.phrase(q))) }
 
     ChapterFrame(ch.name, GoalProgress.of(ch.goal, answers), S.UNIT_QUESTION, onBack, onNext) {
         Text(t(ch.lead()), style = MaterialTheme.typography.bodyMedium, color = Ink.inkSoft)
-        PlayButton(qid, Ear.phrase(q), if (q.inTwoFive) t(S.HEAR_LOOP_251) else t(S.HEAR_AGAIN), Modifier.fillMaxWidth())
+        q.groove?.let { g ->
+            Text(mixName(q), style = MaterialTheme.typography.labelLarge, color = Ink.muted)
+            Text(t(S.LAYERS), style = MaterialTheme.typography.labelLarge, color = Ink.muted)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                g.layers.forEach { l ->
+                    val on = l.name !in muted
+                    OutlinedButton(onClick = {
+                        muted = if (on) muted + l.name else muted - l.name
+                        val now = Layer.entries.filter { it.name in muted }.flatMap { it.channels }.toSet()
+                        sound.play(qid, Ear.phrase(q).without(now))
+                    }, modifier = Modifier.weight(1f).heightIn(min = 44.dp),
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (on) Ink.persimmonTint else Ink.card)) {
+                        Text(layerName(l), style = MaterialTheme.typography.labelLarge, color = if (on) Ink.ink else Ink.muted, maxLines = 1)
+                    }
+                }
+            }
+        }
+        PlayButton(qid, mix(Ear.phrase(q)), if (q.inTwoFive) t(S.HEAR_LOOP_251) else t(S.HEAR_AGAIN), Modifier.fillMaxWidth())
         if (ch.kind == EarKind.AB) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PlayButton("ear-a-$round", Ear.single(q, q.tensionFirst), "${t(S.LISTEN)} A", Modifier.weight(1f))
-            PlayButton("ear-b-$round", Ear.single(q, !q.tensionFirst), "${t(S.LISTEN)} B", Modifier.weight(1f))
+            PlayButton("ear-a-$round", mix(Ear.single(q, q.tensionFirst)), "${t(S.LISTEN)} A", Modifier.weight(1f))
+            PlayButton("ear-b-$round", mix(Ear.single(q, !q.tensionFirst)), "${t(S.LISTEN)} B", Modifier.weight(1f))
         }
         Text(t(if (ch.kind == EarKind.AB) S.WHICH_HAS_IT else S.WHAT_IS_IT).replace("%s", q.tension?.label ?: ""),
             style = MaterialTheme.typography.titleMedium)
@@ -145,7 +185,8 @@ fun EarChapterScreen(ch: EarChapter, onBack: () -> Unit, onNext: () -> Unit) {
             Text((if (right) t(S.READ_RIGHT) else t(S.NOT_QUITE)) + ": " + q.chordName +
                 (if (ch.kind == EarKind.AB) " · " + t(S.TENSION_IN).replace("%s", if (q.tensionFirst) "A" else "B") else ""),
                 style = MaterialTheme.typography.bodyLarge, color = if (right) Ink.done else Ink.persimmonDeep)
-            Text(t(S.PLAYED_AS).replace("%1", styleName(q)).replace("%2", textureName(q.texture)),
+            Text(if (q.groove != null) t(S.PLAYED_AS).replace("%1", styleName(q)).replace("%2", mixName(q))
+                else t(S.PLAYED_AS).replace("%1", styleName(q)).replace("%2", textureName(q.texture)),
                 style = MaterialTheme.typography.labelLarge, color = Ink.muted)
             // The chord on the keys by pitch class: chord tones dotted, the tension lit.
             val keys = Ear.keys(q)
@@ -157,10 +198,10 @@ fun EarChapterScreen(ch: EarChapter, onBack: () -> Unit, onNext: () -> Unit) {
             PianoKeyboard(60, onKey = sound::tap, dots = dots, marks = tensionPc?.let { pc -> (60..72).filter { Math.floorMod(it, 12) == pc }.associateWith { KeyMark.LIT } } ?: emptyMap())
             q.tension?.let { tn ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PlayButton("ear-with-$round", Ear.single(q, true), t(S.WITH_TENSION).replace("%s", tn.label), Modifier.weight(1f))
-                    PlayButton("ear-without-$round", Ear.single(q, false), t(S.WITHOUT_TENSION).replace("%s", tn.label), Modifier.weight(1f))
+                    PlayButton("ear-with-$round", mix(Ear.single(q, true)), t(S.WITH_TENSION).replace("%s", tn.label), Modifier.weight(1f))
+                    PlayButton("ear-without-$round", mix(Ear.single(q, false)), t(S.WITHOUT_TENSION).replace("%s", tn.label), Modifier.weight(1f))
                 }
-                if (q.style != VoicingStyle.TOP || q.texture != Texture.BLOCK)
+                if (q.style != VoicingStyle.TOP || q.texture != Texture.BLOCK || q.groove != null)
                     PlayButton("ear-clear-$round", Ear.single(q, true, clear = true), t(S.HEAR_CLEAR).replace("%s", tn.label), Modifier.fillMaxWidth())
                 val notes = buildList {
                     tn.modeOn(q.quality)?.let { add(t(S.TENSION_FROM_MODE).replace("%1", tn.label).replace("%2", it.label(lang))) }

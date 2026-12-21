@@ -12,8 +12,8 @@ class SoundsTest {
     private class FakeSynth : Synth {
         var frame = 0L
         val log = mutableListOf<String>()
-        override fun noteOn(midi: Int, velocity: Int) { log += "$frame on $midi" }
-        override fun noteOff(midi: Int) { log += "$frame off $midi" }
+        override fun noteOn(midi: Int, velocity: Int, channel: Int) { log += "$frame on $midi" }
+        override fun noteOff(midi: Int, channel: Int) { log += "$frame off $midi" }
         override fun allOff() { log += "$frame alloff" }
         override fun render(out: FloatArray, frames: Int) { frame += frames }
     }
