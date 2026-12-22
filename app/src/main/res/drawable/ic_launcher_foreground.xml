@@ -1,8 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 108dp canvas, art inside the r=33 safe zone: three staff lines and a persimmon quarter note. -->
+<!-- A white quarter note, in Tofu's icon style: 108dp canvas, safe zone r=33,
+     flat fills #FFFFFF / #F2F2F2 / #C9C9C9. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:strokeColor="#1D1F24" android:strokeWidth="2" android:pathData="M30,46 L78,46 M30,56 L78,56 M30,66 L78,66" />
-    <path android:fillColor="#A8401A" android:pathData="M48,66 m-8,0 a8,6 -20 1,0 16,0 a8,6 -20 1,0 -16,0" />
-    <path android:strokeColor="#A8401A" android:strokeWidth="3" android:pathData="M55.5,64 L55.5,34" />
+    <!-- stem: lit left half, shaded right half -->
+    <path android:fillColor="#F2F2F2" android:pathData="M59,26h2v38h-2z" />
+    <path android:fillColor="#C9C9C9" android:pathData="M61,26h2v36h-2z" />
+    <!-- head (ellipse tilted -20deg) -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M33.9,71.13a15,11 -20,1 0,28.19,-10.26a15,11 -20,1 0,-28.19,10.26Z" />
 </vector>
