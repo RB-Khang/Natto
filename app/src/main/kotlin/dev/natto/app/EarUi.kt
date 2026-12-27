@@ -205,6 +205,7 @@ fun EarChapterScreen(ch: EarChapter, onBack: () -> Unit, onNext: () -> Unit) {
                     PlayButton("ear-clear-$round", Ear.single(q, true, clear = true), t(S.HEAR_CLEAR).replace("%s", tn.label), Modifier.fillMaxWidth())
                 val notes = buildList {
                     tn.modeOn(q.quality)?.let { add(t(S.TENSION_FROM_MODE).replace("%1", tn.label).replace("%2", it.label(lang))) }
+                    if (tn == Tension.FLAT_NINE) add(t(S.FLAT_NINE_FROM))
                     if (q.inTwoFive) add(t(S.TENSION_GOES).replace("%1", resolution(tn)).replace("%2", Pitch.sharpOrFlatName(q.keyPc)) +
                         " " + if (tn.pulls) t(S.PULL_WHY) else t(S.SMOOTH_WHY))
                 }

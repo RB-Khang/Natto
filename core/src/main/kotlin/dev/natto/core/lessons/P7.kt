@@ -329,8 +329,8 @@ object P7 {
                         options = listOf(Txt("♭9", "♭9"), Txt("♯9", "♯9"), Txt("♭13", "♭13")),
                         answer = "1",
                         explain = Txt(
-                            "♯9 (D♯ trên C7) trượt lên nửa cung vào D, nốt 6 của Fmaj7.",
-                            "The ♯9 (D♯ on C7) slides up a half step to D, the 6th of Fmaj7.",
+                            "♯9 (D♯ trên C7) trượt xuống nửa cung vào D, nốt 6 của Fmaj7.",
+                            "The ♯9 (D♯ on C7) slides down a half step to D, the 6th of Fmaj7.",
                         ),
                     ),
                 ),

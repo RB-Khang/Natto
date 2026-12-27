@@ -18,6 +18,7 @@ import dev.natto.core.TimeSig
 import java.io.File
 import org.junit.Rule
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Test
@@ -152,6 +153,19 @@ class StaffSnapshotTest {
         rule.setContent { Screen { EarChapterScreen(dev.natto.core.EarChapter.EAR_NAME_DOMINANT, onBack = {}, onNext = {}) } }
         rule.onNodeWithText("♭9").performClick()
         save("ear-answered.png")
+    }
+
+    /** ♭9 on a dominant: what its note says about the scale (the other tensions name a mode). */
+    @Config(qualifiers = "w390dp-h1300dp-xhdpi")
+    @Test fun earFlatNine() {
+        val q = androidx.compose.runtime.mutableStateOf(0)
+        rule.setContent { Screen { androidx.compose.runtime.key(q.value) { EarChapterScreen(dev.natto.core.EarChapter.EAR_NAME_DOMINANT, onBack = {}, onNext = {}) } } }
+        repeat(200) {                                        // the question is random: until it is a ♭9
+            rule.onNodeWithText("♭9").performClick(); rule.waitForIdle()
+            if (rule.onAllNodesWithText("Phrygian dominant", substring = true).fetchSemanticsNodes().isNotEmpty()) { save("ear-flat-nine.png"); return }
+            q.value++; rule.waitForIdle()
+        }
+        error("no ♭9 in 200 questions")
     }
 
     @Config(qualifiers = "w390dp-h1500dp-xhdpi")

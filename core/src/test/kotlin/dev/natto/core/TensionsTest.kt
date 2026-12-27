@@ -26,6 +26,10 @@ class TensionsTest {
         assertEquals(Mode.LYDIAN, Tension.SHARP_ELEVEN.modeOn(Quality.MAJ7))
         assertEquals(Mode.MIXOLYDIAN, Tension.THIRTEEN.modeOn(Quality.DOM7))
         assertEquals(Mode.DORIAN, Tension.ELEVEN.modeOn(Quality.MIN7))
+        // The mode named for a tension holds the whole chord too (Phrygian has no major 3rd: not a dominant's scale).
+        for (q in Quality.entries.filter { it.intervals.size == 4 }) for (t in Tension.entries) t.modeOn(q)?.let { m ->
+            assertTrue(m.semis.containsAll(q.intervals + t.semis % 12), "$t on $q: $m")
+        }
     }
 
     @Test fun `questions fit their chapter and the answer is right`() {

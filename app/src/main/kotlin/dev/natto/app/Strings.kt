@@ -286,6 +286,8 @@ enum class S(val vi: String, val en: String) {
     TEX_BROKEN("rải lên", "broken"),
     TEX_COMP("comping theo nhịp", "comped"),
     TENSION_FROM_MODE("%1 ở đây là màu của %2.", "%1 here is the colour of %2."),
+    FLAT_NINE_FROM("♭9 là nốt ♭2 của Phrygian, nhưng hợp âm này có nốt 3 trưởng: gam của nó là Phrygian dominant hoặc half-whole.",
+        "♭9 is Phrygian's ♭2, but this chord has a major 3rd: its scale is Phrygian dominant or half-whole."),
     TENSION_GOES("Nốt trên cùng: %1 của %2.", "Top note: %1 of %2."),
     PULL_WHY("Nốt kéo cách đích nửa cung, nên tai muốn nó đi tiếp.", "A pulling note sits a half step from its target, so the ear wants it to move."),
     SMOOTH_WHY("Nốt êm đã nằm yên trong gam của hợp âm sau, không cần đi đâu gấp.", "A smooth note already belongs to the next chord's scale; it is in no hurry."),
@@ -297,7 +299,11 @@ enum class S(val vi: String, val en: String) {
     NEXT_CHORD("Hợp âm tiếp", "Next chord"),
     MOVED("Bạn dời %1 nửa cung", "You moved %1 half steps"),
     CLEAR_KEYS("Bỏ chọn", "Clear"),
-    LEAD_ROOTS("Giờ bấm nốt gốc của hợp âm %1 (%2/%3)", "Now press the root of %1 (%2/%3)");
+    LEAD_ROOTS("Giờ bấm nốt gốc của hợp âm %1 (%2/%3)", "Now press the root of %1 (%2/%3)"),
+    CRASHED("Lần trước Natto bị dừng đột ngột.", "Natto stopped unexpectedly last time."),
+    SHARE("Chia sẻ", "Share"),
+    DISMISS("Bỏ qua", "Dismiss"),
+    SHARE_CRASH("Chia sẻ báo cáo lỗi", "Share the crash report");
 
     fun of(lang: Lang): String = if (lang == Lang.VI) vi else en
 }

@@ -12,7 +12,12 @@ git push -q origin HEAD
 
 if [[ "${1:-}" != "--no-build" ]]; then
   export JAVA_HOME="${JAVA_HOME:-$HOME/.local/opt/jdk-17.0.21+9}"
-  ./gradlew -q :core:test :app:testDebugUnitTest :app:assembleDebug
+  trap './gradlew --stop -q || true' EXIT      # also when a test fails
+  # memory cap: an out-of-memory build gets killed, not the terminal
+  systemd-run --user --scope -q -p MemoryMax=6G -p MemorySwapMax=0 \
+    ./gradlew --console=plain -q :core:test :app:testDebugUnitTest :app:assembleDebug
+  ./gradlew --stop -q || true
+  trap - EXIT
 fi
 
 commit=$(git rev-parse --short=7 HEAD)

@@ -137,7 +137,7 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     lessons read, step per lesson, last lesson;
     a v1 file keeps its language/hint and turns "mode-X" cards into modes met) and `StateStore`:
     Compose state, saved to `filesDir/natto.json` after every change on one background thread, atomic
-    (tmp + rename); an unreadable file goes to `.bad`. `LocalStore`; `StateStore(null)` = in memory.
+    (tmp + fsync + rename); an unreadable file goes to `.bad`. `LocalStore`; `StateStore(null)` = in memory.
   - `Keyboard.kt` - `PianoKeyboard` (C to C, 8 white keys filling the width, letters + Đô–Rê–Mi,
     black keys on top, each key a TalkBack button "Đô, C4" / "Đô thăng, C♯4"; `KeyMark` right / wrong /
     LIT / GHOST, `KeyDot` accent / dashed outline / ink dot, `labels` off for F-4's circles).
@@ -158,8 +158,14 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
     allOff, render with a mix flag), `NativeSynth` (core `Synth` on two fonts: channel 0 → piano,
     others → band; band rendered on top, then a soft clip above −1 dBFS), `Sound` (`nowPlaying`, play/stop/toggle, `tap` = one key over
     whatever plays, a vamp keeps looping), `SilentSound` (tests; records `played` and `taps`),
-    `PianoEngine` (copies `assets/sf2/piano.sf2` to filesDir, one render thread + AudioTrack,
-    blocks when quiet; `MainActivity.onStop` stops it). Switching tab stops the sound.
+    `PianoEngine` (one render thread + AudioTrack, blocks when quiet; `MainActivity.onStop` stops it).
+    Switching tab stops the sound. `Speaker` opens a new AudioTrack when a write fails, else the phrase
+    shows as stopped. `fontFile` copies the fonts to **`noBackupFilesDir`: nothing big in `filesDir`**, as
+    Android's backup (25 MB at most) then silently saves nothing, progress included.
+  - `audio/AudioGuard.kt` (the same file in Miso: change both) - audio focus while a phrase plays; another
+    app taking it or the headphones coming out = `stop()`. A single tapped key doesn't ask for it.
+  - `CrashLog.kt` - as Miso's: `NattoApplication` writes the last crash to `noBackupFilesDir/last_crash.txt`;
+    the next launch shows a banner (Chia sẻ / Bỏ qua). A native crash leaves no file.
   - Piano: FreePats "Upright Piano KW (small)" 2019-07-03, **CC0**, 9.0 MB, one preset; licences in
     `assets/licenses/`. Checked on the laptop with a C harness on the same tsf.h calls: D Dorian
     over a D2 drone peaks at −6.8 dBFS at −4 dB gain, voices end after release. NDK r27d + CMake
@@ -177,7 +183,7 @@ here: the app is compile-checked and unit-tested on the JVM; the owner tries APK
 ## Delivery
 APKs go to **GitHub Releases** on the private repo RB-Khang/Natto (owner's choice, 2026-12-19: no
 Google Drive, no Obtainium; tell the owner the link when a build is up). `scripts/release-apk.sh`
-(clean tree only: pushes, runs the tests, builds the debug APK, creates a pre-release
+(clean tree only: pushes, runs the tests, builds the debug APK (memory-capped), creates a pre-release
 `build-<date>-<commit>` with `Natto-<version>-<date>-<commit>.apk`). `--no-build` reuses the last APK.
 
 ## Look (from the final design)

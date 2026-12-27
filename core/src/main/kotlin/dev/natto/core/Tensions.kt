@@ -15,13 +15,15 @@ enum class Tension(val semis: Int, val label: String, val pulls: Boolean) {
     THIRTEEN(21, "13", false), FLAT_THIRTEEN(20, "♭13", true),
 }
 
-/** Where a tension comes from, said in modes (the "what modes are for" link). */
+/**
+ * Where a tension comes from, said in modes (the "what modes are for" link): the mode holds the whole
+ * chord too. ♭9 on a dominant has none (Phrygian has no major 3rd): the app says so in words.
+ */
 fun Tension.modeOn(q: Quality): Mode? = when {
     this == Tension.SHARP_ELEVEN && q == Quality.MAJ7 -> Mode.LYDIAN
     this == Tension.ELEVEN && q == Quality.MIN7 -> Mode.DORIAN
     this == Tension.THIRTEEN && q == Quality.DOM7 -> Mode.MIXOLYDIAN
     this == Tension.THIRTEEN && q == Quality.MIN7 -> Mode.DORIAN
-    this == Tension.FLAT_NINE && q == Quality.DOM7 -> Mode.PHRYGIAN
     else -> null
 }
 

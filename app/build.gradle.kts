@@ -19,8 +19,8 @@ android {
         applicationId = "dev.natto.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "0.13.1"
+        versionCode = 17
+        versionName = "0.13.2"
         buildConfigField("String", "GIT_COMMIT", "\"$gitCommit\"")
         ndk { abiFilters += listOf("arm64-v8a", "x86_64") }   // the phone + an emulator
     }
@@ -31,7 +31,7 @@ android {
             version = "3.22.1"
         }
     }
-    // The piano soundfont is copied to filesDir and loaded from there: keep it stored, not deflated.
+    // The piano soundfont is copied to a file and loaded from there: keep it stored, not deflated.
     androidResources { noCompress += "sf2" }
 
     buildTypes {

@@ -583,7 +583,7 @@ lead sheet.
   2. *Từng bước.* C (C E G) → Am (C E A): giữ C và E, chỉ G lên A. Am → F (C F A): giữ C và A, E lên F.
      F → G: không có nốt chung, mỗi nốt đi tới nốt gần nhất: B D G.
   3. *Thế đảo làm việc này.* Các hợp âm sau không còn ở thế gốc (Bài 3.6) nhưng nghe liền mạch.
-  4. *Bass cũng đi liền.* C | G/B | Am | F: bass C B A F, mỗi lần một bước.
+  4. *Bass cũng đi liền.* C | G/B | Am | F: bass đi bước C B A, rồi xuống quãng 3 tới F.
 - **Ví dụ (cố định):** right hand C `C4 E4 G4` → Am `C4 E4 A4` → F `C4 F4 A4` → G `B3 D4 G4`; notes
   that stay drawn grey, moving ones persimmon. Bass version `C3 | B2 | A2 | F2`.
 - **Thực hành:** **NEAREST_VOICING**.

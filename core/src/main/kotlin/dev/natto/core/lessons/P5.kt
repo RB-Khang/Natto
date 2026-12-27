@@ -268,11 +268,11 @@ object P5 {
             Step(
                 Txt("Bass cũng đi liền.", "The bass moves smoothly too."),
                 Txt(
-                    "C | G/B | Am | F: bass C B A F, mỗi lần một bước.",
-                    "C | G/B | Am | F: the bass goes C B A F, one step at a time.",
+                    "C | G/B | Am | F: bass đi bước C B A, rồi xuống quãng 3 tới F.",
+                    "C | G/B | Am | F: the bass steps down C B A, then drops a 3rd to F.",
                 ),
                 figure = Figure.Staff("[C]C3:w [G/B]B2:w [Am]A2:w [F]F2:w", clef = Clef.BASS, time = T44),
-                listen = listOf(Listen(Txt("Bass đi bước", "Stepwise bass"), chords = "C | G/B | Am | F")),
+                listen = listOf(Listen(Txt("Bass C B A F", "Bass C B A F"), chords = "C | G/B | Am | F")),
             ),
         ),
         practice = listOf("NEAREST_VOICING"),

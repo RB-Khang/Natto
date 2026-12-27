@@ -34,6 +34,22 @@ class SoundsTest {
         assertTrue(pl.done)
     }
 
+    @Test fun `the audio thread renders into the same buffer every block`() {
+        val used = mutableListOf<FloatArray>()
+        val s = object : Synth {
+            var n = 0
+            override fun noteOn(midi: Int, velocity: Int, channel: Int) {}
+            override fun noteOff(midi: Int, channel: Int) {}
+            override fun allOff() {}
+            override fun render(out: FloatArray, frames: Int) { used += out; for (i in 0 until frames * 2) out[i] = (n++).toFloat() }
+        }
+        val pl = PhrasePlayer(Phrase(listOf(PlayNote(60, 0.0, 0.1)), bpm = 60.0), s, sampleRate = 1000)   // an event at 100 splits a block
+        val buf = FloatArray(2 * 64)
+        val heard = (1..4).flatMap { pl.render(buf, 64); buf.toList() }
+        assertEquals(List(2 * 256) { it.toFloat() }, heard)
+        assertTrue(used.all { it === used[0] })
+    }
+
     @Test fun `a looping phrase restarts and releases everything at the loop point`() {
         val ph = Phrase(listOf(PlayNote(48, 0.0, 2.0)), bpm = 60.0, loopBeats = 1.0)   // note longer than the loop
         val s = FakeSynth()

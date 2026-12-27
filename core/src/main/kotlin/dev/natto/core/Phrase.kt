@@ -56,12 +56,13 @@ class PhrasePlayer(phrase: Phrase, private val synth: Synth, private val sampleR
     private var pos = 0L
     private var next = 0
     private var tail = 0
+    private var tmp = FloatArray(0)            // kept between blocks: the audio thread shouldn't allocate
 
     var done = false; private set
 
     fun render(out: FloatArray, frames: Int) {
         var written = 0
-        val tmp = FloatArray(frames * 2)
+        if (tmp.size < frames * 2) tmp = FloatArray(frames * 2)
         while (written < frames) {
             if (loopLen > 0 && pos >= loopLen) { synth.allOff(); pos = 0; next = 0 }
             while (next < events.size && events[next].sample <= pos && (loopLen == 0L || events[next].sample < loopLen)) {

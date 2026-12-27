@@ -1,10 +1,16 @@
 package dev.natto.app
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -19,10 +25,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 
 /**
  * The three tabs of v2 (docs/design/v2/LAYOUT.md): Học (the map of parts → lessons → practice),
@@ -39,6 +47,10 @@ enum class Tab(val label: S, val icon: Int) {
 fun NattoApp(
     sound: dev.natto.app.audio.Sound = dev.natto.app.audio.SilentSound(),
     store: StateStore = androidx.compose.runtime.remember { StateStore(null) },
+    /** The report of the last run's crash ([CrashLog]), or null: a banner above every tab until dismissed. */
+    crash: String? = null,
+    onShareCrash: (String) -> Unit = {},
+    onDismissCrash: () -> Unit = {},
 ) {
     val lang = store.state.value.language
     var tab by rememberSaveable { mutableStateOf(Tab.LEARN) }
@@ -78,15 +90,28 @@ fun NattoApp(
                     }
                 },
             ) { inner ->
-                Box(Modifier.padding(inner).fillMaxSize()) {
-                    when (tab) {
-                        Tab.LEARN -> LearnHome()
-                        Tab.PRACTICE -> PracticeHome()
-                        Tab.LOOKUP -> LookupHome()
+                Column(Modifier.padding(inner).fillMaxSize()) {
+                    if (crash != null) CrashBanner({ onShareCrash(crash) }, onDismissCrash)
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        when (tab) {
+                            Tab.LEARN -> LearnHome()
+                            Tab.PRACTICE -> PracticeHome()
+                            Tab.LOOKUP -> LookupHome()
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** "Natto stopped last time": Share hands the report over as text, Dismiss deletes it. */
+@Composable
+private fun CrashBanner(onShare: () -> Unit, onDismiss: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Ink.persimmonTint).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(t(S.CRASHED), style = MaterialTheme.typography.bodyMedium, color = Ink.persimmonDeep, modifier = Modifier.weight(1f))
+        TextButton(onClick = onShare, modifier = Modifier.heightIn(min = 44.dp)) { Text(t(S.SHARE), color = Ink.persimmonDeep) }
+        TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 44.dp)) { Text(t(S.DISMISS), color = Ink.persimmonDeep) }
     }
 }
 

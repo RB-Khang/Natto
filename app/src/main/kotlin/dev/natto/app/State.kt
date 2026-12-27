@@ -87,7 +87,10 @@ class StateStore(
         private fun write(f: File, text: String) {
             f.parentFile?.mkdirs()
             val tmp = File(f.path + ".tmp")
-            tmp.writeText(text)
+            tmp.outputStream().use { out ->
+                out.write(text.toByteArray())
+                out.fd.sync()        // on disk before the rename, or a power cut can leave an empty file
+            }
             if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
         }
     }

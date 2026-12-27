@@ -43,6 +43,27 @@ class CurriculumTest {
         } }
     }
 
+    /** "B rises to C", "C xuống nửa cung thành B": the last note named before the direction word and the first after it. */
+    @Test fun `a direction word agrees with the notes around it`() {
+        val note = Regex("(?<![\\p{L}\\d♯♭])([A-G])([♯♭]?)(?![\\p{L}\\d♯♭])")
+        val direction = Regex("(?<!\\p{L})(up|rises|raised|down|falls|lên|xuống|nâng)(?!\\p{L})")
+        val ups = setOf("up", "rises", "raised", "lên", "nâng")
+        fun pc(m: MatchResult) = Pitch.parse(m.groupValues[1] + m.groupValues[2].replace("♯", "#").replace("♭", "b") + "4").midi
+        var checked = 0
+        all.forEach { l -> txts(l).flatMap { listOf(it.vi, it.en) }.flatMap { it.split(Regex("[.;:](?=\\s|$)")) }.forEach { sentence ->
+            direction.findAll(sentence).forEach { d ->
+                val from = note.findAll(sentence.take(d.range.first)).lastOrNull()
+                val to = note.find(sentence.drop(d.range.last + 1))
+                if (from != null && to != null) {
+                    val rise = Math.floorMod(pc(to) - pc(from), 12)            // the short way round
+                    checked++
+                    assertTrue(rise == 0 || (rise < 6) == (d.value in ups), "${l.id}: ${sentence.trim()}")
+                }
+            }
+        } }
+        assertTrue(checked >= 20, "only $checked sentences found")
+    }
+
     @Test fun `every built chapter is the practice of exactly one lesson`() {
         if (all.isEmpty()) return
         Curriculum.BUILT.forEach { c ->
